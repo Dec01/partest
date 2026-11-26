@@ -1,8 +1,8 @@
 ---
 title: Migration between partest versions
 status: current
-verified: 2026-11-14
-sources: [partest/test_types.py, partest/__init__.py, partest/conf.py, partest/tls.py, partest/http/client.py, partest/pytest_plugin.py, partest/methodology/__init__.py, partest/methodology/_moved.py, partest/methodology/api/__init__.py, partest/methodology/api/overrides.py, partest/methodology/ui/__init__.py, partest/coverage.py, partest/reports/analyzer.py, partest/reports/payload.py, partest/reports/compare.py, partest/redact.py]
+verified: 2026-11-27
+sources: [partest/test_types.py, partest/__init__.py, partest/conf.py, partest/tls.py, partest/http/client.py, partest/pytest_plugin.py, partest/methodology/__init__.py, partest/methodology/_moved.py, partest/methodology/api/__init__.py, partest/methodology/api/overrides.py, partest/methodology/ui/__init__.py, partest/coverage.py, partest/reports/analyzer.py, partest/reports/payload.py, partest/reports/compare.py, partest/redact.py, partest/allure_completeness.py, partest/openapi.py]
 audience: user
 ships_in_wheel: true
 allow_version_literals: true
@@ -19,6 +19,18 @@ pip install -U 'partest[ui]'   # UI suites
 # right after a release pip may answer from its cache and not see the new version:
 pip install --no-cache-dir "partest==X.Y.Z"
 ```
+
+## 2.10.0 — Allure execution completeness and safer OpenAPI errors
+
+Existing suites need no changes. The new `partest.allure_completeness` module is opt-in; see
+[[components/allure-completeness]] for its full contract and CLI.
+
+| What | Before | Now | Do |
+|---|---|---|---|
+| completeness of named raw Allure snapshots | implemented by each consumer | a fail-closed validator compares explicit expected and actual IDs | provide the expected manifest and an exact `fullName → expected ID` map; keep run/chain/source/config provenance in the caller |
+| repeated result inside one snapshot | consumer-specific | counted as an allowed rerun; an ID shared by snapshots is an error | do not merge snapshot ownership or identities implicitly |
+| handled CLI input error after a successful report | no library CLI | atomically replaces the previous report with `ok: false` | read the new report and exit code; an external run manifest must still distinguish a killed process |
+| OpenAPI loader failure with caller headers recognized by `DEFAULT_SENSITIVE_HEADERS` | header values could remain in final errors and library traceback locals | values are removed, original frames suppressed as for explicit Basic Auth and URL userinfo | no migration; do not write tests that expect credentials in errors |
 
 ## 2.9.0 — source-scoped OpenAPI Basic Auth, HTTPS required
 

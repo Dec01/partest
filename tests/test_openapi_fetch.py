@@ -544,6 +544,18 @@ def test_explicit_auth_is_cleared_from_resolve_traceback_frames(mock):
             assert frame.f_locals["auth"] is None
 
 
+@pytest.mark.parametrize("header_name", ["Authorization", "authorization", "aUtHoRiZaTiOn"])
+def test_authorization_header_is_cleared_from_resolve_traceback_frames(tmp_path, header_name):
+    secret = "probe-secret"  # publish-ok: synthetic value for credential-erasure assertions
+    with pytest.raises(OpenApiResolveError, match="OpenAPI file not found") as caught:
+        resolve_swagger(
+            tmp_path / "missing.yaml",
+            headers={header_name: f"Bearer {secret}"},
+        )
+
+    _assert_clean_openapi_traceback(caught.value, secret)
+
+
 def _assert_clean_openapi_traceback(error, *secrets):
     _assert_unchained(error)
     assert error.__context__ is None
@@ -562,10 +574,14 @@ def _assert_clean_openapi_traceback(error, *secrets):
             for name in (
                 "conf", "configured_auth", "swagger", "entry", "location",
                 "source_entry", "source_location", "raw", "url_auth", "auth_errors",
+                "hidden_headers", "text",
             ):
                 assert frame.f_locals[name] is None, name
         if frame.f_code.co_name == "resolve_swagger":
-            for name in ("source", "location", "raw", "url_auth", "hidden_auth"):
+            for name in (
+                "source", "headers", "location", "raw", "url_auth",
+                "hidden_auth", "hidden_headers",
+            ):
                 assert frame.f_locals[name] is None, name
 
 
@@ -590,6 +606,22 @@ def test_resolve_from_confpartest_clears_its_own_traceback(mock, failure):
         resolve_from_confpartest(Conf)
 
     _assert_clean_openapi_traceback(caught.value, "wrapper-user", "wrapper-secret")
+
+
+def test_resolve_from_confpartest_clears_authorization_header_traceback(tmp_path):
+    from partest.openapi import resolve_from_confpartest
+
+    class Conf:
+        swagger_files = {"api": ["local", str(tmp_path / "missing.yaml")]}
+
+    with pytest.raises(OpenApiResolveError, match="OpenAPI file not found") as caught:
+        resolve_from_confpartest(
+            Conf,
+            # publish-ok: synthetic value for credential-erasure assertions
+            headers={"aUtHoRiZaTiOn": "Bearer wrapper-probe-secret"},
+        )
+
+    _assert_clean_openapi_traceback(caught.value, "wrapper-probe-secret")
 
 
 def test_userinfo_is_cleared_from_resolve_traceback_and_parser_chain(mock):

@@ -1,8 +1,8 @@
 ---
 title: Package map — what lives where
 status: current
-verified: 2026-11-14
-sources: [partest/methodology/__init__.py, partest/__init__.py, partest/client.py, partest/coverage.py, partest/parparser.py, partest/openapi.py, partest/reports/__init__.py, partest/reporting/__init__.py, partest/ui/__init__.py, partest/security/__init__.py, partest/auth/__init__.py, partest/tls.py, partest/http/client.py, partest/call_storage.py, partest/reports/payload.py, partest/pytest_plugin.py, partest/conf.py, partest/optin.py, partest/polling.py, partest/rounding.py, partest/known_defect.py, partest/reports/compare.py]
+verified: 2026-11-26
+sources: [partest/methodology/__init__.py, partest/__init__.py, partest/client.py, partest/coverage.py, partest/parparser.py, partest/openapi.py, partest/reports/__init__.py, partest/reporting/__init__.py, partest/ui/__init__.py, partest/security/__init__.py, partest/auth/__init__.py, partest/tls.py, partest/http/client.py, partest/call_storage.py, partest/reports/payload.py, partest/pytest_plugin.py, partest/conf.py, partest/optin.py, partest/polling.py, partest/rounding.py, partest/known_defect.py, partest/reports/compare.py, partest/allure_completeness.py]
 audience: agent
 ships_in_wheel: true
 ---
@@ -35,6 +35,7 @@ partest/
   auth/                TokenManager, JWT decode
   reporting/           check_* helpers, «not measured» third outcome, steps, attaches, instrumented requests
   reports/             coverage analyzer, JSON payload, HTML, compare/badge/stubs/history
+  allure_completeness.py fail-closed raw Allure shard completeness by explicit test IDs
   methodology/         methodology SoT, two areas:
     api/               subtypes, matrix, classifier, inference, steps (derived from OpenAPI)
     ui/                surfaces, checks, matrix, steps (surface type declared by the consumer)
@@ -65,6 +66,7 @@ partest/
 | `httpx_client` / `httpx_async_client` | a client of your own **inside** the TLS policy — no retries, no coverage |
 | `reporting` (`import partest.reporting as ah`) | `ah.check_*`, Allure steps and attaches; `check_measured` adds a third outcome, «not measured»; Allure is a soft dependency |
 | `reports` | `zorro_enhanced`, `coverage.json`, interactive HTML, `python -m partest.reports` CLI |
+| `allure_completeness` | fail-closed expected/actual manifest proof for raw Allure shards; exact caller-owned ID mapping and atomic JSON — see [[components/allure-completeness]] |
 | `methodology.api` | subtypes × matrix × inference, all derived from the specification — see [[concepts/methodology]] |
 | `methodology.ui` | surfaces × checks × depth; no classifier — the surface type is declared, not inferred |
 | `security` | `RiskProfile` model, `SecHttp`, `build_tampered_set`; entity PROFILES stay in the consumer |

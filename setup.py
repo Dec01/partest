@@ -153,8 +153,8 @@ setup(
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
         # 3.14 is claimed because the suite was run there, not because it looked likely.
-        # Last re-earned 2026-11-14 on 2.9.0 (Python 3.14.4, a local `.venv314/` with
-        # `.[dev]` and requirements.txt): 1549 passed, 2 skipped, 2 warnings in 92.98s.
+        # Last re-earned 2026-11-26 on 2.10.0 (Python 3.14.4, a local `.venv314/` with
+        # `.[dev]` and requirements.txt): 1579 passed, 2 skipped, 2 warnings in 90.04s.
         # The previous verified run's two skips were caused by no system CA bundle. One case
         # needs openpyxl, which is no dependency of partest; without it, it skips too.
         # Say which release, not just "it was run":

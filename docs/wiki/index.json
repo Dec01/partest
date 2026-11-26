@@ -113,11 +113,42 @@
       "chars": 8255
     },
     {
+      "slug": "components/allure-completeness",
+      "path": "docs/wiki/components/allure-completeness.md",
+      "title": "Allure execution completeness",
+      "status": "current",
+      "verified": "2026-11-26",
+      "audience": "user",
+      "ships_in_wheel": true,
+      "sources": [
+        "partest/allure_completeness.py"
+      ],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Allure execution completeness"
+        },
+        {
+          "level": 2,
+          "text": "Public contract"
+        },
+        {
+          "level": 2,
+          "text": "CLI"
+        },
+        {
+          "level": 2,
+          "text": "What the proof does not say"
+        }
+      ],
+      "chars": 3711
+    },
+    {
       "slug": "components/overview",
       "path": "docs/wiki/components/overview.md",
       "title": "Package map — what lives where",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-26",
       "audience": "agent",
       "ships_in_wheel": true,
       "sources": [
@@ -142,7 +173,8 @@
         "partest/polling.py",
         "partest/rounding.py",
         "partest/known_defect.py",
-        "partest/reports/compare.py"
+        "partest/reports/compare.py",
+        "partest/allure_completeness.py"
       ],
       "headings": [
         {
@@ -190,7 +222,7 @@
           "text": "Which hosts, not only whether"
         }
       ],
-      "chars": 22599
+      "chars": 22868
     },
     {
       "slug": "components/project-gen",
@@ -846,7 +878,7 @@
       "path": "docs/wiki/howto/migration.md",
       "title": "Migration between partest versions",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -865,7 +897,9 @@
         "partest/reports/analyzer.py",
         "partest/reports/payload.py",
         "partest/reports/compare.py",
-        "partest/redact.py"
+        "partest/redact.py",
+        "partest/allure_completeness.py",
+        "partest/openapi.py"
       ],
       "headings": [
         {
@@ -875,6 +909,10 @@
         {
           "level": 1,
           "text": "right after a release pip may answer from its cache and not see the new version:"
+        },
+        {
+          "level": 2,
+          "text": "2.10.0 — Allure execution completeness and safer OpenAPI errors"
         },
         {
           "level": 2,
@@ -1037,7 +1075,7 @@
           "text": "Checklist after bump"
         }
       ],
-      "chars": 50338
+      "chars": 51634
     },
     {
       "slug": "howto/permissions",
@@ -1662,7 +1700,7 @@
           "text": "Вне wiki"
         }
       ],
-      "chars": 3118
+      "chars": 3219
     },
     {
       "slug": "log",
@@ -1677,6 +1715,14 @@
         {
           "level": 1,
           "text": "Журнал"
+        },
+        {
+          "level": 2,
+          "text": "2026-11-27 · update · подготовка 2.10.0"
+        },
+        {
+          "level": 2,
+          "text": "2026-11-26 · update · fail-closed полнота Allure-шардов"
         },
         {
           "level": 2,
@@ -1883,7 +1929,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 45395
+      "chars": 46229
     },
     {
       "slug": "proposals",
@@ -2175,17 +2221,25 @@
         },
         {
           "level": 2,
+          "text": "J. Спорное из аудита переиспользования · 2026-11-26"
+        },
+        {
+          "level": 3,
+          "text": "J1. Владелец fail-closed сверки полноты Allure-шардов"
+        },
+        {
+          "level": 2,
           "text": "Чего делать не стоит"
         }
       ],
-      "chars": 58110
+      "chars": 59732
     },
     {
       "slug": "status",
       "path": "docs/wiki/status.md",
       "title": "Статус, версии и что дальше",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -2208,6 +2262,10 @@
         {
           "level": 2,
           "text": "3. Что дальше"
+        },
+        {
+          "level": 3,
+          "text": "2.10.0 — полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27"
         },
         {
           "level": 3,
@@ -2258,7 +2316,7 @@
           "text": "7. Как обновлять эту страницу"
         }
       ],
-      "chars": 27214
+      "chars": 28342
     }
   ],
   "raw": [],
@@ -2283,6 +2341,11 @@
     ],
     "partest/access.py": [
       "howto/permissions"
+    ],
+    "partest/allure_completeness.py": [
+      "components/allure-completeness",
+      "components/overview",
+      "howto/migration"
     ],
     "partest/auth/__init__.py": [
       "components/overview"
@@ -2403,6 +2466,7 @@
     "partest/openapi.py": [
       "components/overview",
       "howto/enterprise",
+      "howto/migration",
       "howto/recipes"
     ],
     "partest/optin.py": [

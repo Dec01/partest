@@ -29,6 +29,7 @@ partest/
   auth/                TokenManager, JWT decode
   reporting/           check_* helpers, «not measured» third outcome, steps, attaches, instrumented requests
   reports/             coverage analyzer, JSON payload, HTML, compare/badge/stubs/history
+  allure_completeness.py fail-closed raw Allure shard completeness by explicit test IDs
   methodology/         methodology SoT, two areas:
     api/               subtypes, matrix, classifier, inference, steps (derived from OpenAPI)
     ui/                surfaces, checks, matrix, steps (surface type declared by the consumer)
@@ -59,6 +60,7 @@ partest/
 | `httpx_client` / `httpx_async_client` | a client of your own **inside** the TLS policy — no retries, no coverage |
 | `reporting` (`import partest.reporting as ah`) | `ah.check_*`, Allure steps and attaches; `check_measured` adds a third outcome, «not measured»; Allure is a soft dependency |
 | `reports` | `zorro_enhanced`, `coverage.json`, interactive HTML, `python -m partest.reports` CLI |
+| `allure_completeness` | fail-closed expected/actual manifest proof for raw Allure shards; exact caller-owned ID mapping and atomic JSON — see [Allure execution completeness](components-allure-completeness.md) |
 | `methodology.api` | subtypes × matrix × inference, all derived from the specification — see [Coverage methodology — two areas, three axes each](concepts-methodology.md) |
 | `methodology.ui` | surfaces × checks × depth; no classifier — the surface type is declared, not inferred |
 | `security` | `RiskProfile` model, `SecHttp`, `build_tampered_set`; entity PROFILES stay in the consumer |

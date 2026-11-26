@@ -160,9 +160,10 @@ def resolve_swagger(
     * every message names the location the way :func:`partest.redact.redact_url` shows it.
 
     *max_bytes* bounds the document, local or fetched (decoded); ``None`` lifts it. Every
-    failure is :class:`OpenApiResolveError`, its text without URL credentials or the query
-    string and without a chained exception — except a YAML parse error without explicit
-    or URL credentials, which keeps the parser's exception chained.
+    failure is :class:`OpenApiResolveError`, its text without URL credentials, sensitive caller
+    header values or the query string and without a chained exception — except a YAML parse
+    error without explicit or URL credentials or sensitive caller headers, which keeps the
+    parser's exception chained.
     """
     failure = None
     try:
@@ -179,6 +180,7 @@ def resolve_swagger(
         )
     except OpenApiResolveError as exc:
         from partest.conf import _hide_auth_values
+        from partest.redact import DEFAULT_SENSITIVE_HEADERS
 
         location = source[1] if isinstance(source, (list, tuple)) and len(source) > 1 else source
         try:
@@ -187,9 +189,15 @@ def resolve_swagger(
             raw = None
         _, url_auth = _split_credentials(raw) if raw is not None else (raw, None)
         hidden_auth = auth if auth is not None else url_auth
-        if hidden_auth is None:
+        hidden_headers = {
+            name: (value,)
+            for name, value in (headers or {}).items()
+            if str(name).lower() in DEFAULT_SENSITIVE_HEADERS
+        }
+        if hidden_auth is None and not hidden_headers:
             raise
         failure = _hide_auth_values(_shown_error(str(exc), raw), hidden_auth)
+        failure = _hide_auth_values(failure, hidden_headers)
         auth = None
         source = None
         headers = None
@@ -197,9 +205,11 @@ def resolve_swagger(
         raw = None
         url_auth = None
         hidden_auth = None
+        hidden_headers = None
         del exc
     except Exception as exc:  # anything else may quote the address: httpx, IDNA, urlsplit
         from partest.conf import _hide_auth_values
+        from partest.redact import DEFAULT_SENSITIVE_HEADERS
 
         location = source[1] if isinstance(source, (list, tuple)) and len(source) > 1 else source
         try:
@@ -208,8 +218,14 @@ def resolve_swagger(
             raw = None
         _, url_auth = _split_credentials(raw) if raw is not None else (raw, None)
         hidden_auth = auth if auth is not None else url_auth
+        hidden_headers = {
+            name: (value,)
+            for name, value in (headers or {}).items()
+            if str(name).lower() in DEFAULT_SENSITIVE_HEADERS
+        }
         text = f"{type(exc).__name__}: {exc}"
         failure = _hide_auth_values(_shown_error(text, raw), hidden_auth)
+        failure = _hide_auth_values(failure, hidden_headers)
         failure = f"Cannot load OpenAPI: {failure}"
         auth = None
         source = None
@@ -218,6 +234,8 @@ def resolve_swagger(
         raw = None
         url_auth = None
         hidden_auth = None
+        hidden_headers = None
+        text = None
         del exc
     if failure is not None:
         # Raise after leaving ``except``: the new error has no ``__context__`` whose
@@ -500,7 +518,14 @@ def resolve_from_confpartest(
     raw = None
     url_auth = None
     name = None
-    sensitive = kwargs.get("auth") is not None
+    from partest.redact import DEFAULT_SENSITIVE_HEADERS
+
+    hidden_headers = {
+        header: (value,)
+        for header, value in (kwargs.get("headers") or {}).items()
+        if str(header).lower() in DEFAULT_SENSITIVE_HEADERS
+    }
+    sensitive = kwargs.get("auth") is not None or bool(hidden_headers)
     try:
         if conf is None:
             from partest.conf import require_confpartest
@@ -574,6 +599,7 @@ def resolve_from_confpartest(
         text = str(exc) if isinstance(exc, OpenApiResolveError) else f"{type(exc).__name__}: {exc}"
         failure = _hide_auth_values(_shown_error(text, raw), configured_auth)
         failure = _hide_auth_values(failure, kwargs.get("auth"))
+        failure = _hide_auth_values(failure, hidden_headers)
         conf = None
         kwargs = None
         configured_auth = None
@@ -585,6 +611,8 @@ def resolve_from_confpartest(
         raw = None
         url_auth = None
         auth_errors = None
+        hidden_headers = None
+        text = None
         del exc
     if failure is not None:
         # Do not retain the original wrapper exception in a suppressed ``__context__``.

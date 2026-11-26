@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.10.0 — 2026-11-27
+
+### Added
+
+- **Fail-closed Allure execution completeness** — `partest.allure_completeness` compares an
+  explicit expected-test manifest with named raw Allure snapshots. Its public API validates
+  missing/extra IDs, expected duplicates and cross-snapshot duplicates while permitting reruns
+  inside one snapshot, reads raw results only through an exact caller-owned `fullName` map, rejects
+  conflicting `historyId` values, and atomically writes the JSON report. The matching CLI is
+  `python -m partest.allure_completeness`. Handled CLI input errors atomically replace a previous
+  report with `ok: false` rather than leaving a stale successful proof. The module does not guess
+  pytest/parameter IDs, inspect test outcomes, or prove snapshot provenance and source/config digests.
+
+### Fixed
+
+- `resolve_swagger` and `resolve_from_confpartest` treat caller headers recognized by
+  `DEFAULT_SENSITIVE_HEADERS`, including case-insensitive `Authorization`, as credentials on
+  failure. Their values are removed from final error text and library traceback locals, and
+  the original frames are suppressed as for explicit Basic Auth and URL userinfo. Calls
+  without credentials keep their existing exception chaining.
+
 ## 2.9.0 — 2026-11-14
 
 ### Added

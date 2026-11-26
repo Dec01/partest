@@ -13,6 +13,20 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-27 · update · подготовка 2.10.0
+
+По явной просьбе человека `__version__` поднят до 2.10.0; `CHANGELOG.md` «Unreleased» →
+«2.10.0 — 2026-11-27». [[status]] различает подготовленный релиз и последний публичный 2.9.0;
+[[howto/migration]] описывает переход на Allure completeness и безопасные ошибки OpenAPI.
+Полный набор на Python 3.14.4 — 1579 passed, 2 skipped. Публикация не выполнялась.
+
+## 2026-11-26 · update · fail-closed полнота Allure-шардов
+
+Добавлены [[components/allure-completeness]] и публичный `partest.allure_completeness`: явные
+expected/actual IDs, raw snapshot reader без угадывания параметров, атомарный JSON и CLI.
+[[components/overview]], [[status]], [[index]], `CHANGELOG.md` и `procedures/cover-api.md`
+синхронизированы; [[proposals]] J1 закрыт решением человека о разделении валидатора и provenance.
+
 ## 2026-11-14 · update · публикация 2.9.0 на PyPI
 
 `partest 2.9.0` вручную опубликован человеком на PyPI 2026-11-14 из чистого клона тега
