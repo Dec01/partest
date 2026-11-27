@@ -80,7 +80,8 @@ marked-helpers. Полные replacements — [[howto/migration]]. Extra `gen` �
 отдельный генератор. Новый opt-in `partest.allure_completeness` сравнивает явный expected manifest
 с именованными raw Allure snapshots, не угадывает идентичность параметров и не доказывает
 chain/run/source/config provenance. Повтор внутри snapshot — rerun, пересечение snapshots и
-missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим `report_id`, две
+missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим криптографически случайным
+256-битным `report_id`, который не является digest содержимого и не даёт content oracle; две
 filesystem replacements не атомарны как пара, а несовпадение ID выявляет partial pair. Strict RFC
 JSON отклоняет duplicate keys и NaN/Infinity на входе и выходе; redaction сохраняет только
 `raw_results`, `unique_results`, `reruns`. Ошибки `resolve_swagger` / `resolve_from_confpartest`

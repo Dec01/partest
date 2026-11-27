@@ -13,6 +13,12 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-27 · update · случайный ID пары Allure-отчётов
+
+Общий `report_id` теперь криптографически случайный и не зависит от содержимого отчётов, поэтому не
+даёт offline dictionary oracle. [[components/allure-completeness]], [[howto/migration]], [[status]] и
+`CHANGELOG.md` 3.0.0 синхронизированы; регрессии покрывают повтор одинакового отчёта и partial pair.
+
 ## 2026-11-27 · update · обещанные compatibility API удалены в 3.0.0
 
 В коде удалены шесть плоских модулей методологии, мост `partest.project_gen` и пять aliases

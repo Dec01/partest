@@ -69,8 +69,11 @@ python -m partest.allure_completeness \
 `--output` is the protected raw evidence with exact IDs; `--redacted-output` is the separately
 shareable pseudonymized report. Both paths are required and must differ. Both files are staged and
 fsynced first, then replaced under one in-process and filesystem lock, with the same `report_id`.
-Two replacements are not one filesystem transaction: if a crash leaves only one file replaced,
-readers must reject the pair because its `report_id` values differ instead of mixing two runs.
+A fresh cryptographically random 256-bit ID (64 lowercase hex characters) is generated once per pair
+write independently of either report's contents. It is not a content digest, so it provides no
+offline dictionary oracle for test IDs or snapshot names. Two replacements are not one filesystem
+transaction: if a crash leaves only one file replaced, readers must reject the pair because its
+`report_id` values differ instead of mixing two runs.
 
 The CLI writes both incomplete reports before returning `1`. A handled input error replaces both
 previous reports with `ok: false`: raw retains the diagnostic, redacted points to the protected

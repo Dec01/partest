@@ -141,7 +141,7 @@
           "text": "What the proof does not say"
         }
       ],
-      "chars": 5377
+      "chars": 5631
     },
     {
       "slug": "components/overview",
@@ -1083,7 +1083,7 @@
           "text": "Checklist for 3.0.0"
         }
       ],
-      "chars": 55017
+      "chars": 55157
     },
     {
       "slug": "howto/permissions",
@@ -1726,6 +1726,10 @@
         },
         {
           "level": 2,
+          "text": "2026-11-27 · update · случайный ID пары Allure-отчётов"
+        },
+        {
+          "level": 2,
           "text": "2026-11-27 · update · обещанные compatibility API удалены в 3.0.0"
         },
         {
@@ -1945,7 +1949,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 48136
+      "chars": 48499
     },
     {
       "slug": "proposals",
@@ -2343,7 +2347,7 @@
           "text": "7. Как обновлять эту страницу"
         }
       ],
-      "chars": 28094
+      "chars": 28197
     }
   ],
   "raw": [],

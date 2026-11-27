@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 from pathlib import Path
+import re
 
 import pytest
 
@@ -287,11 +289,44 @@ def test_concurrent_report_pair_writers_leave_matching_report_ids(tmp_path):
     assert raw_value["report_id"] == redacted_value["report_id"]
 
 
-def test_partial_report_pair_replacement_is_detectable(tmp_path, monkeypatch):
+def test_identical_report_pair_writes_get_fresh_random_shared_ids(tmp_path):
+    raw = tmp_path / "raw.json"
+    redacted = tmp_path / "redacted.json"
+    report = validate_completeness(["test_a[param]"], {"private-shard": []})
+    report_ids = []
+
+    for _ in range(2):
+        completeness._write_completeness_pair(report, raw, redacted)
+        raw_value = json.loads(raw.read_text(encoding="utf-8"))
+        redacted_value = json.loads(redacted.read_text(encoding="utf-8"))
+        assert raw_value["report_id"] == redacted_value["report_id"]
+        report_ids.append(raw_value["report_id"])
+
+    assert report_ids[0] != report_ids[1]
+    assert all(re.fullmatch(r"[0-9a-f]{64}", value) for value in report_ids)
+    serialized = json.dumps(
+        report,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+    legacy_id = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+    assert all(value != legacy_id for value in report_ids)
+
+
+@pytest.mark.parametrize(
+    "identical", [False, True], ids=["different-content", "identical-content"]
+)
+def test_partial_report_pair_replacement_is_detectable(
+    tmp_path, monkeypatch, identical
+):
     raw = tmp_path / "raw.json"
     redacted = tmp_path / "redacted.json"
     first = validate_completeness(["test_a"], {"one": ["test_a"]})
-    second = validate_completeness(["test_b"], {"two": ["test_b"]})
+    second = first if identical else validate_completeness(
+        ["test_b"], {"two": ["test_b"]}
+    )
     completeness._write_completeness_pair(first, raw, redacted)
     previous_redacted = json.loads(redacted.read_text(encoding="utf-8"))
     original_replace = completeness.os.replace

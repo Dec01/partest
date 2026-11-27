@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import secrets
 import tempfile
 import threading
 from typing import Any
@@ -347,23 +348,12 @@ def _report_pair_lock(raw_path: Path, redacted_path: Path):
                 os.close(descriptor)
 
 
-def _report_id(report: Mapping[str, Any]) -> str:
-    serialized = json.dumps(
-        report,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    )
-    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-
-
 def _write_completeness_pair(
     report: Mapping[str, Any],
     raw_destination: str | os.PathLike[str],
     redacted_destination: str | os.PathLike[str],
 ) -> tuple[Path, Path]:
-    """Stage both reports, then replace them under one lock with a shared ID.
+    """Stage both reports, then replace them under one lock with a random shared ID.
 
     Two replacements cannot be one filesystem transaction. A crash between them leaves
     different ``report_id`` values, which readers must reject instead of mixing runs.
@@ -371,7 +361,7 @@ def _write_completeness_pair(
     raw_path = Path(raw_destination)
     redacted_path = Path(redacted_destination)
     _ensure_output_separate(redacted_path, [raw_path])
-    report_id = _report_id(report)
+    report_id = secrets.token_hex(32)
     raw_value = dict(report)
     raw_value["report_id"] = report_id
     redacted_value = redact_completeness_report(report)

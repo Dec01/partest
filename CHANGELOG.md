@@ -34,10 +34,12 @@
   requires separate protected raw and shareable pseudonymized output paths. Handled input errors
   replace a previous pair with `ok: false`, and an output resolving to the baseline, ID map, a raw
   result or the other output is refused without overwriting that input.
-- **A detectable raw/redacted report pair.** Both reports carry the same `report_id` and are staged
-  before two replacements under one in-process and filesystem lock. Two filesystem replacements are
-  not one transaction: a crash or second-replacement failure can leave a partially replaced pair,
-  which readers must reject when its `report_id` values differ. `redact_completeness_report` gives
+- **A detectable raw/redacted report pair.** Both reports carry the same `report_id`, generated once
+  per pair write as a cryptographically random 256-bit value independent of report contents. It is
+  not a content digest and provides no content oracle. The reports are staged before two replacements
+  under one in-process and filesystem lock. Two filesystem replacements are not one transaction: a
+  crash or second-replacement failure can leave a partially replaced pair, which readers must reject
+  when its `report_id` values differ. `redact_completeness_report` gives
   distinct test IDs and snapshot names collision-free aliases without a reverse map and retains only
   the `raw_results`, `unique_results` and `reruns` counters; all other snapshot metadata is dropped.
 - **Strict JSON at the completeness boundary.** Duplicate keys at any object depth, excessive
