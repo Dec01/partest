@@ -15,10 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The floor the package claims to support, and a current release. Keep the
-        # first entry equal to python_requires in setup.py: 3.9 was once claimed for
-        # a release without anyone running it, and the suite did not pass there.
-        python-version: ["3.10", "3.13"]
+        # The only interpreter family this major claims to support. Keep this entry equal
+        # to python_requires in setup.py; a version is claimed only after the suite runs there.
+        python-version: ["3.14"]
 
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Build and inspect the artifacts
         run: |
           python -m pip install --upgrade pip build twine

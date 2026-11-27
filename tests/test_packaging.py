@@ -365,12 +365,11 @@ def test_the_pytest_the_suite_runs_on_is_inside_the_declared_range():
 def test_the_pillow_the_suite_runs_on_is_inside_the_declared_range():
     """The Pillow floor that applies to this interpreter is the one the suite ran on.
 
-    Pillow gets two floors in `install_requires`, split by marker: 13.0.0 on 3.11+, 12.3.0 on
-    3.10, the newest that installs there. They sit in the core dependencies, not only in
-    `ui`, because matplotlib pulls Pillow into every install — an extra-only floor would miss
-    consumers without `ui`, so every interpreter must find one there. A floor raised past
+    Pillow has an unconditional 13.0.0 floor in `install_requires` and `ui` on Python >=3.14.
+    It sits in the core dependencies, not only in `ui`, because matplotlib pulls Pillow into
+    every install — an extra-only floor would miss consumers without `ui`. A floor raised past
     what the suite was run on is a compatibility promise nobody checked; this fails when the
-    environment and the declaration disagree, on whichever interpreter runs it.
+    environment and the declaration disagree.
     """
     from importlib.metadata import PackageNotFoundError, version
 

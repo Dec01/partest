@@ -1,6 +1,14 @@
 # Changelog
 
-## 2.10.0 — 2026-11-27
+## 3.0.0 — 2026-11-27
+
+### Changed
+
+- **Python 3.14 or newer is required.** Support for Python 3.10–3.13 ends before this major
+  release: package metadata, classifiers, CI and the audited dependency environment now agree on
+  Python >=3.14. Existing suites on older interpreters remain on partest 2.x. Pillow >=13.0.0 is
+  unconditional in both the core dependencies and the `ui` extra; the knowingly vulnerable
+  Python-3.10 compatibility branch is removed rather than carried into this release.
 
 ### Added
 

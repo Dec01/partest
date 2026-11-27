@@ -79,29 +79,18 @@ setup(
         "requests>=2.33.0",  # PYSEC-2026-1873 / -1872 / -2275, last of them fixed in 2.33.0
         "python-dotenv>=1.2.2",  # PYSEC-2026-2270, fixed in 1.2.2
         "Faker>=13.12.0",
-        # Not a dependency of partest's own: matplotlib above pulls Pillow into every
-        # install, `ui` extra or not, so the floor has to sit here or a consumer without
-        # `ui` keeps whatever matplotlib accepts. The advisories `pip-audit` knew on
-        # 2026-10-25 as open in 12.3.0 (CVE-2026-112405, CVE-2026-96636 to -96644,
-        # GHSA-78g4-xqwv-q3g8 among them; OSV lists more since) are fixed in 13.0.0 — which
-        # declares `Requires-Python >=3.11`. PIL decodes foreign input only in
-        # `partest.ui.visual.compare_images` (`Image.open` on the baseline and the screenshot);
-        # `allure_graph` only encodes a PNG matplotlib drew.
-        # On 3.10 there is no Pillow release that fixes them, so 3.10 gets the old floor of
-        # 12.3.0 — here too, not only in `ui`, so matplotlib cannot bring anything older —
-        # knowingly vulnerable; the only way out there is 3.11+.
-        'Pillow>=13.0.0; python_version >= "3.11"',
-        'Pillow>=12.3.0; python_version < "3.11"',
+        # Matplotlib above pulls Pillow into every install, `ui` extra or not, so the security
+        # floor has to sit here or a consumer without `ui` keeps whatever matplotlib accepts.
+        # Python >=3.14 lets every installation require the branch that fixes the advisories
+        # open in 12.3.0; the knowingly vulnerable old-Python branch is gone.
+        "Pillow>=13.0.0",
     ],
     extras_require={
         "ui": [
             "playwright>=1.40.0",
-            # Eighteen advisories at the old floor of 10.0.0, the last of them fixed in
-            # 12.3.0. An extra is installed by consumers like everything else, and this one
-            # had never been audited: `requirements.txt` did not list it.
-            # Repeats the 3.10 floor of `install_requires` and is outranked there on 3.11+
-            # by `Pillow>=13.0.0`; kept so the extra still names what it needs.
-            "Pillow>=12.3.0",
+            # Repeat the core security floor so the extra names what it needs even when
+            # inspected on its own. Both are covered by the consumer-facing audit.
+            "Pillow>=13.0.0",
         ],
         # The scaffold generator is a separate distribution: it runs once when a project is
         # created, not on every test run, and for a code generator the names of the files it
@@ -148,19 +137,9 @@ setup(
         ],
     },
     classifiers=[
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
-        "Programming Language :: Python :: 3.13",
         # 3.14 is claimed because the suite was run there, not because it looked likely.
-        # Last re-earned 2026-11-27 on 2.10.0 (Python 3.14.4, a local `.venv314/` with
-        # `.[dev]` and requirements.txt): 1595 passed, 2 skipped, 2 warnings in 89.31s.
-        # The previous verified run's two skips were caused by no system CA bundle. One case
-        # needs openpyxl, which is no dependency of partest; without it, it skips too.
-        # Say which release, not just "it was run":
-        # CI covers 3.10 and 3.13 only, so this line is the claim nobody else checks, and a
-        # claim that cannot be dated is one that goes stale without anyone noticing. Re-run
-        # the suite on 3.14 before each release that adds code, or drop the classifier.
+        # Re-run the complete suite on 3.14 before each release that adds code, or drop
+        # the classifier. The final run's count is recorded in docs/wiki/status.md.
         "Programming Language :: Python :: 3.14",
         "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
@@ -175,8 +154,7 @@ setup(
         "Documentation": "https://github.com/Dec01/partest/blob/master/docs/wiki/index.md",
         "PyPI": "https://pypi.org/project/partest/",
     },
-    # 3.9 was declared but never verified, and partest-gen was broken there:
-    # Path.write_text(newline=...) needs 3.10. Dropping the claim beats shipping one
-    # that does not hold. Suites on 3.9 keep resolving to 1.7.1.
-    python_requires=">=3.10",
+    # This major intentionally drops 3.10–3.13. Suites on those interpreters stay on 2.x;
+    # metadata must refuse the upgrade instead of installing an unverified combination.
+    python_requires=">=3.14",
 )

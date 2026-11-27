@@ -532,7 +532,7 @@ def resolve_from_confpartest(
 
             conf = require_confpartest(project_root=project_root)
         configured_auth = getattr(conf, "swagger_auth", None)
-        sensitive = sensitive or configured_auth is not None
+        sensitive = sensitive or bool(configured_auth)
         swagger = getattr(conf, "swagger_files", None) or {}
         if not sensitive and isinstance(swagger, Mapping):
             for entry in swagger.values():

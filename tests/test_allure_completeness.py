@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
@@ -50,6 +51,21 @@ def test_report_retains_missing_extra_cross_snapshot_and_expected_duplicates():
     assert report["expected_duplicates"] == ["test_a"]
 
 
+def test_duplicate_keys_have_deterministic_order_in_both_reports():
+    report = validate_completeness(
+        ["test_b", "test_a"],
+        {"two": ["test_b", "test_a"], "one": ["test_a", "test_b"]},
+    )
+
+    assert list(report["duplicates"]) == ["test_a", "test_b"]
+    redacted = redact_completeness_report(report)
+    assert list(redacted["duplicates"]) == ["test-0001", "test-0002"]
+    assert list(redacted["duplicates"].values()) == [
+        ["snapshot-0001", "snapshot-0002"],
+        ["snapshot-0001", "snapshot-0002"],
+    ]
+
+
 def test_redacted_report_pseudonymizes_ids_without_collapsing_them():
     report = validate_completeness(
         ["case[param=one]", "case[param=one]", "missing[param=three]"],
@@ -75,6 +91,20 @@ def test_redacted_report_pseudonymizes_ids_without_collapsing_them():
         "shard-private-one", "shard-private-two",
     ):
         assert sensitive not in serialized
+
+
+def test_redacted_report_drops_unrecognized_snapshot_metadata():
+    report = validate_completeness(["test_a"], {"one": ["test_a"]})
+    report["snapshots"]["one"]["run_id"] = "caller-owned-run-id"
+
+    redacted = redact_completeness_report(report)
+
+    assert redacted["snapshots"]["snapshot-0001"] == {
+        "raw_results": 1,
+        "unique_results": 1,
+        "reruns": 0,
+    }
+    assert "caller-owned-run-id" not in json.dumps(redacted)
 
 
 def test_redacted_failure_does_not_retain_raw_error_text():
@@ -149,7 +179,16 @@ def test_raw_snapshot_does_not_guess_parameter_variants(tmp_path):
         read_allure_snapshot(tmp_path, {"pkg.test_a[known]": "test_a"})
 
 
-@pytest.mark.parametrize("content", ["not json", "[]"])
+@pytest.mark.parametrize(
+    "content",
+    [
+        "not json",
+        "[]",
+        '{"fullName":"pkg.test_a","extra":NaN}',
+        '{"fullName":"pkg.test_a","extra":Infinity}',
+        '{"fullName":"pkg.test_a","extra":-Infinity}',
+    ],
+)
 def test_raw_snapshot_rejects_malformed_results(tmp_path, content):
     (tmp_path / "a-result.json").write_text(content, encoding="utf-8")
 
@@ -216,6 +255,61 @@ def test_atomic_report_preserves_previous_file_on_serialization_failure(tmp_path
     assert list(tmp_path.glob("*.tmp")) == []
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_atomic_report_rejects_non_standard_numbers(tmp_path, value):
+    destination = tmp_path / "report.json"
+    destination.write_text("previous", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        write_completeness_report({"value": value}, destination)
+
+    assert destination.read_text(encoding="utf-8") == "previous"
+
+
+def test_concurrent_report_pair_writers_leave_matching_report_ids(tmp_path):
+    raw = tmp_path / "raw.json"
+    redacted = tmp_path / "redacted.json"
+    reports = [
+        validate_completeness(["test_a"], {"one": ["test_a"]}),
+        validate_completeness(["test_b"], {"two": ["test_b"]}),
+    ]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(
+            lambda report: completeness._write_completeness_pair(
+                report, raw, redacted
+            ),
+            reports,
+        ))
+
+    raw_value = json.loads(raw.read_text(encoding="utf-8"))
+    redacted_value = json.loads(redacted.read_text(encoding="utf-8"))
+    assert raw_value["report_id"] == redacted_value["report_id"]
+
+
+def test_partial_report_pair_replacement_is_detectable(tmp_path, monkeypatch):
+    raw = tmp_path / "raw.json"
+    redacted = tmp_path / "redacted.json"
+    first = validate_completeness(["test_a"], {"one": ["test_a"]})
+    second = validate_completeness(["test_b"], {"two": ["test_b"]})
+    completeness._write_completeness_pair(first, raw, redacted)
+    previous_redacted = json.loads(redacted.read_text(encoding="utf-8"))
+    original_replace = completeness.os.replace
+
+    def fail_redacted_replace(source, target):
+        if Path(target) == redacted:
+            raise OSError("redacted replace failed")
+        return original_replace(source, target)
+
+    monkeypatch.setattr(completeness.os, "replace", fail_redacted_replace)
+    with pytest.raises(OSError, match="redacted replace failed"):
+        completeness._write_completeness_pair(second, raw, redacted)
+
+    current_raw = json.loads(raw.read_text(encoding="utf-8"))
+    assert current_raw["report_id"] != previous_redacted["report_id"]
+    assert json.loads(redacted.read_text(encoding="utf-8")) == previous_redacted
+
+
 def _cli_files(tmp_path):
     baseline = tmp_path / "baseline.txt"
     baseline.write_text("test_a\ntest_b\n", encoding="utf-8")
@@ -229,6 +323,13 @@ def _cli_files(tmp_path):
     return baseline, id_map, snapshot
 
 
+def _read_cli_pair(output):
+    raw = json.loads(output.read_text(encoding="utf-8"))
+    redacted = json.loads(output.with_name("redacted.json").read_text(encoding="utf-8"))
+    assert raw["report_id"] == redacted["report_id"]
+    return raw, redacted
+
+
 def test_cli_writes_complete_report(tmp_path, capsys):
     baseline, id_map, snapshot = _cli_files(tmp_path)
     output = tmp_path / "report.json"
@@ -240,9 +341,10 @@ def test_cli_writes_complete_report(tmp_path, capsys):
     ])
 
     assert exit_code == 0
-    assert json.loads(output.read_text(encoding="utf-8"))["ok"] is True
-    redacted_text = output.with_name("redacted.json").read_text(encoding="utf-8")
-    assert json.loads(redacted_text)["redaction"] == "pseudonymized-v1"
+    raw_value, redacted_value = _read_cli_pair(output)
+    assert raw_value["ok"] is True
+    assert redacted_value["redaction"] == "pseudonymized-v1"
+    redacted_text = json.dumps(redacted_value)
     assert "test_a" not in redacted_text
     assert "one" not in redacted_text
     assert "ALLURE COMPLETENESS: OK" in capsys.readouterr().out
@@ -260,10 +362,10 @@ def test_cli_writes_incomplete_report_and_fails(tmp_path, capsys):
     ])
 
     assert exit_code == 1
-    assert json.loads(output.read_text(encoding="utf-8"))["missing"] == ["test_missing"]
-    redacted_text = output.with_name("redacted.json").read_text(encoding="utf-8")
-    assert json.loads(redacted_text)["missing"] == ["test-0001"]
-    assert "test_missing" not in redacted_text
+    raw_value, redacted_value = _read_cli_pair(output)
+    assert raw_value["missing"] == ["test_missing"]
+    assert redacted_value["missing"] == ["test-0001"]
+    assert "test_missing" not in json.dumps(redacted_value)
     assert "ALLURE COMPLETENESS: FAIL" in capsys.readouterr().out
 
 
@@ -280,9 +382,14 @@ def test_cli_rejects_duplicate_snapshot_selector(tmp_path, capsys):
     ])
 
     assert exit_code == 1
-    failure = json.loads(output.read_text(encoding="utf-8"))
+    failure, redacted_failure = _read_cli_pair(output)
     assert failure["ok"] is False
     assert failure["error"] == "duplicate snapshot selector"
+    assert redacted_failure == {
+        "ok": False,
+        "error": "see protected completeness report",
+        "report_id": failure["report_id"],
+    }
     assert "duplicate snapshot selector" in capsys.readouterr().out
 
 
@@ -301,7 +408,8 @@ def test_cli_rejects_duplicate_id_map_keys(tmp_path):
     ])
 
     assert exit_code == 1
-    failure = json.loads(output.read_text(encoding="utf-8"))
+    failure, _ = _read_cli_pair(output)
+    assert failure.pop("report_id")
     assert failure == {"ok": False, "error": "duplicate JSON object key: ids.json"}
 
 
@@ -336,7 +444,9 @@ def test_cli_rejects_duplicate_raw_result_keys(tmp_path):
     ])
 
     assert exit_code == 1
-    assert json.loads(output.read_text(encoding="utf-8")) == {
+    failure, _ = _read_cli_pair(output)
+    assert failure.pop("report_id")
+    assert failure == {
         "ok": False, "error": "duplicate JSON object key: a-result.json"
     }
 
@@ -354,7 +464,8 @@ def test_cli_deep_json_replaces_stale_success_with_failure(tmp_path):
     ])
 
     assert exit_code == 1
-    failure = json.loads(output.read_text(encoding="utf-8"))
+    failure, _ = _read_cli_pair(output)
+    assert failure.pop("report_id")
     assert failure == {"ok": False, "error": "invalid Allure result JSON: deep-result.json"}
 
 
@@ -371,8 +482,13 @@ def test_cli_invalid_utf8_baseline_replaces_stale_success_with_failure(tmp_path)
     ])
 
     assert exit_code == 1
-    assert json.loads(output.read_text(encoding="utf-8")) == {
-        "ok": False, "error": "baseline cannot be read"
+    failure, redacted_failure = _read_cli_pair(output)
+    assert failure.pop("report_id")
+    assert failure == {"ok": False, "error": "baseline cannot be read"}
+    assert redacted_failure == {
+        "ok": False,
+        "error": "see protected completeness report",
+        "report_id": _read_cli_pair(output)[0]["report_id"],
     }
 
 

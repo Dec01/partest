@@ -16,9 +16,9 @@ allow_version_literals: true
 | | |
 |---|---|
 | **Дата актуализации** | 2026-11-27 |
-| **Версия в коде** | **2.10.0** |
-| **Последний релиз на PyPI** | **2.9.0** (2026-11-14; `python -m pip index versions partest --index-url https://pypi.org/simple` показывает latest 2.9.0). Опубликован вручную человеком из чистого клона тега `v2.9.0` (`7294294`); установка из официального PyPI подтверждена. Минимальный Python — 3.10, pytest `>=9.0.3,<10` |
-| **Подготовленный релиз** | **2.10.0 — 2026-11-27, не опубликован**: fail-closed полнота raw Allure snapshots и безопасные ошибки OpenAPI без значений caller headers. Подробности — `CHANGELOG.md`, раздел 2.10.0, [[howto/migration]] |
+| **Версия в коде** | **3.0.0** |
+| **Последний релиз на PyPI** | **2.9.0** (2026-11-14; `python -m pip index versions partest --index-url https://pypi.org/simple` показывает latest 2.9.0). Опубликован вручную человеком из чистого клона тега `v2.9.0` (`7294294`); установка из официального PyPI подтверждена. У 2.x минимальный Python — 3.10, pytest `>=9.0.3,<10` |
+| **Подготовленный релиз** | **3.0.0 — 2026-11-27, не опубликован**: Python >=3.14, fail-closed полнота raw Allure snapshots и безопасные ошибки OpenAPI без значений caller headers. Подробности — `CHANGELOG.md`, раздел 3.0.0, [[howto/migration]] |
 | **Опубликованный релиз** | **2.9.0 — 2026-11-14**: source-scoped `swagger_auth`, Basic Auth только по HTTPS, поддержка auth в обоих загрузчиках OpenAPI. Подробности — `CHANGELOG.md`, раздел 2.9.0, [[howto/migration]] |
 | **2.8.0** | **задокументированная версия кода** 2026-10-26; **на PyPI не публиковалась** — по проверке 2026-11-14 этой версии в индексе нет. Публичные `redact_url` / `REDACTED`, грамматика `swagger_files` в `partest.conf`, пределы `resolve_swagger`; `CHANGELOG.md`, раздел 2.8.0, [[howto/migration]] |
 | **Дистрибуция** | PyPI — пакет, GitHub — исходники и история; см. [[decisions/distribution]] |
@@ -70,16 +70,22 @@ allow_version_literals: true
 
 ## 3. Что дальше
 
-### 2.10.0 — полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27
+### 3.0.0 — Python 3.14, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27
 
-Минор выбран за новый opt-in `partest.allure_completeness` и module CLI. Валидатор сравнивает явный
-expected manifest с именованными raw Allure snapshots, не угадывает идентичность параметров и не
-доказывает chain/run/source/config provenance. Повтор внутри snapshot — rerun, пересечение snapshots
-и missing/extra IDs — неполнота; обработанная входная ошибка CLI заменяет прежний successful report.
-Дополнительно ошибки `resolve_swagger` / `resolve_from_confpartest` очищены от значений чувствительных
-caller headers и исходных traceback frames. Существующие exports, сигнатуры и coverage payload не
-менялись. Контракт — `CHANGELOG.md`, раздел 2.10.0, переход — [[howto/migration]]. Полный набор на
-Python 3.14.4 — 1579 passed, 2 skipped. Публикация требует отдельных согласий человека.
+Major выбран из-за прекращения поддержки Python 3.10–3.13: metadata, classifiers, CI и аудируемые
+зависимости требуют Python >=3.14; Pillow >=13.0.0 обязателен без условных веток. Программные
+сигнатуры дополнительных несовместимостей не получили. Новый opt-in `partest.allure_completeness`
+сравнивает явный expected manifest с именованными raw Allure snapshots, не угадывает идентичность
+параметров и не доказывает chain/run/source/config provenance. Повтор внутри snapshot — rerun,
+пересечение snapshots и missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим
+`report_id`, strict RFC JSON отклоняет duplicate keys и NaN/Infinity. Ошибки `resolve_swagger` /
+`resolve_from_confpartest` очищены от значений чувствительных caller headers и исходных traceback
+frames; пустой `swagger_auth={}` не уничтожает YAML `ParserError.__cause__`. Существующие exports,
+сигнатуры и coverage payload не менялись. Контракт — `CHANGELOG.md`, раздел 3.0.0, переход —
+[[howto/migration]]. На Python 3.14.4 после major-миграции пройдены полный набор тестов,
+`check_all.py --strict-docs --package` (docs lint/index, wheel docs, build, twine) и полные ворота
+оркестра (тесты, линтер, Bandit, pip-audit requirements с consumer extras, документация).
+Публикация требует отдельных согласий человека.
 
 ### 2.6.0 — сверка вики сайта с колесом 2.5.0 · **выпущено** 2026-10-18
 

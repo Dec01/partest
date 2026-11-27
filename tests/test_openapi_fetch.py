@@ -676,3 +676,21 @@ def test_yaml_parser_error_stays_chained_without_credentials(tmp_path, headers):
 
     assert isinstance(caught.value.__cause__, openapi.yaml.parser.ParserError)
     assert caught.value.__suppress_context__  # explicit ``raise … from cause``
+
+
+@pytest.mark.parametrize("auth", [None, {}])
+def test_confpartest_yaml_parser_error_stays_chained_without_credentials(tmp_path, auth):
+    from partest.openapi import resolve_from_confpartest
+
+    source = tmp_path / "invalid.yaml"
+    source.write_text("openapi: [\n", encoding="utf-8")
+
+    class Conf:
+        swagger_files = {"api": ["local", str(source)]}
+        swagger_auth = auth
+
+    with pytest.raises(OpenApiResolveError) as caught:
+        resolve_from_confpartest(Conf)
+
+    assert isinstance(caught.value.__cause__, openapi.yaml.parser.ParserError)
+    assert caught.value.__suppress_context__

@@ -141,7 +141,7 @@
           "text": "What the proof does not say"
         }
       ],
-      "chars": 4869
+      "chars": 5377
     },
     {
       "slug": "components/overview",
@@ -912,7 +912,7 @@
         },
         {
           "level": 2,
-          "text": "2.10.0 — Allure execution completeness and safer OpenAPI errors"
+          "text": "3.0.0 — Python 3.14, Allure execution completeness and safer OpenAPI errors"
         },
         {
           "level": 2,
@@ -1075,7 +1075,7 @@
           "text": "Checklist after bump"
         }
       ],
-      "chars": 52336
+      "chars": 53019
     },
     {
       "slug": "howto/permissions",
@@ -1718,6 +1718,10 @@
         },
         {
           "level": 2,
+          "text": "2026-11-27 · update · major 3.0.0 и Python 3.14"
+        },
+        {
+          "level": 2,
           "text": "2026-11-27 · update · подготовка 2.10.0"
         },
         {
@@ -1929,7 +1933,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 46760
+      "chars": 47205
     },
     {
       "slug": "proposals",
@@ -2276,7 +2280,7 @@
         },
         {
           "level": 3,
-          "text": "2.10.0 — полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27"
+          "text": "3.0.0 — Python 3.14, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27"
         },
         {
           "level": 3,
@@ -2327,7 +2331,7 @@
           "text": "7. Как обновлять эту страницу"
         }
       ],
-      "chars": 28342
+      "chars": 28880
     }
   ],
   "raw": [],

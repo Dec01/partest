@@ -31,17 +31,19 @@ from partest.allure_completeness import (
   raw/unique/rerun counts. Repetitions inside one snapshot are reruns and are allowed.
 - `redact_completeness_report(report)` returns a separate `pseudonymized-v1` report. Every distinct
   caller-owned test ID and snapshot name gets a deterministic alias within that report; aliases do
-  not collapse distinct values, and no reverse mapping is exposed. Handled input failures contain
-  only `see protected completeness report`, not the raw error text.
+  not collapse distinct values, and no reverse mapping is exposed. Only the three documented
+  per-snapshot counters survive redaction: arbitrary metadata and provenance fields are dropped.
+  Handled input failures contain only `see protected completeness report`, not the raw error text.
 - `read_allure_snapshot(directory, id_map)` reads only `*-result.json` and resolves each exact
   Allure `fullName` through the caller's `id_map`. It returns mapped IDs, including reruns.
 - `write_completeness_report(report, destination)` atomically replaces either the raw or the redacted
   JSON report through a sibling temporary file and `os.replace`.
 - `AllureCompletenessError` means the input cannot prove completeness. Malformed or excessively
-  nested JSON, duplicate keys at any object depth, invalid UTF-8, unknown `fullName`, empty raw
-  directories and conflicting non-empty `historyId` values for one mapped test are errors, not a
-  partially successful proof. A duplicate-key error names the file but not the key or its value;
-  malformed source JSON is not retained through exception chaining.
+  nested JSON, duplicate keys at any object depth, non-standard `NaN`/`Infinity` constants, invalid
+  UTF-8, unknown `fullName`, empty raw directories and conflicting non-empty `historyId` values for
+  one mapped test are errors, not a partially successful proof. Input and output use strict RFC JSON.
+  A duplicate-key error names the file but not the key or its value; malformed source JSON is not
+  retained through exception chaining.
 
 An empty baseline, missing or extra IDs, a repeated expected ID and cross-snapshot duplicates produce
 `ok: false`. Invalid input types and empty IDs raise `AllureCompletenessError`.
@@ -71,12 +73,16 @@ python -m partest.allure_completeness \
 ```
 
 `--output` is the protected raw evidence with exact IDs; `--redacted-output` is the separately
-shareable pseudonymized report. Both paths are required and must differ. The CLI writes both
-incomplete reports before returning `1`. A handled input error atomically replaces both previous
-reports with `ok: false`: raw retains the diagnostic, redacted points to the protected report without
-repeating its text. Argparse usage errors return `2`; success returns `0`. If either output resolves
-to the baseline, ID map, any raw `*-result.json` or the other output, the CLI returns `1` without
-writing either report: existing evidence keeps its original bytes.
+shareable pseudonymized report. Both paths are required and must differ. Both files are staged and
+fsynced first, then replaced under one in-process and filesystem lock, with the same `report_id`.
+Two replacements are not one filesystem transaction: if a crash leaves only one file replaced,
+readers must reject the pair because its `report_id` values differ instead of mixing two runs.
+
+The CLI writes both incomplete reports before returning `1`. A handled input error replaces both
+previous reports with `ok: false`: raw retains the diagnostic, redacted points to the protected
+report without repeating its text. Argparse usage errors return `2`; success returns `0`. If either
+output resolves to the baseline, ID map, any raw `*-result.json` or the other output, the CLI
+returns `1` without writing either report: existing evidence keeps its original bytes.
 
 ## What the proof does not say
 

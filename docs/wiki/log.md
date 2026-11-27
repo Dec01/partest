@@ -13,6 +13,13 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-27 · update · major 3.0.0 и Python 3.14
+
+По решению человека неопубликованный кандидат 2.10.0 заменён на 3.0.0: поддержка Python 3.10–3.13
+прекращена, metadata/CI/PYPI/[[howto/migration]]/[[status]] переведены на Python >=3.14. Условная
+уязвимая ветка Pillow удалена; [[components/allure-completeness]] описывает strict RFC JSON,
+whitelist redacted metadata, общий lock и `report_id` пары отчётов. История прежних релизов сохранена.
+
 ## 2026-11-27 · update · подготовка 2.10.0
 
 По явной просьбе человека `__version__` поднят до 2.10.0; `CHANGELOG.md` «Unreleased» →

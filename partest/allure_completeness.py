@@ -10,10 +10,13 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 from typing import Any
 
 __all__ = [
@@ -46,16 +49,25 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _reject_json_constant(_value: str) -> None:
+    """Reject NaN and infinities, which are not RFC JSON values."""
+    raise ValueError("non-standard JSON constant")
+
+
 def _read_json(path: Path, invalid_message: str) -> Any:
     """Read strict JSON without retaining its source text in an exception chain."""
     text = None
     failure = None
     try:
         text = path.read_text(encoding="utf-8")
-        return json.loads(text, object_pairs_hook=_unique_object)
+        return json.loads(
+            text,
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_json_constant,
+        )
     except _DuplicateJsonKey:
         failure = f"duplicate JSON object key: {path.name}"
-    except (OSError, UnicodeError, ValueError, RecursionError):
+    except (OSError, UnicodeError, ValueError, RecursionError, MemoryError):
         failure = invalid_message
     text = None
     raise AllureCompletenessError(failure) from None
@@ -64,7 +76,7 @@ def _read_json(path: Path, invalid_message: str) -> Any:
 def _read_baseline(path: Path) -> list[str]:
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+    except (OSError, UnicodeError, MemoryError):
         raise AllureCompletenessError("baseline cannot be read") from None
     return _ids(text.splitlines(), "baseline")
 
@@ -120,9 +132,9 @@ def validate_completeness(
             owners.setdefault(test_id, []).append(name)
     union = set(owners)
     duplicates = {
-        test_id: sorted(names)
-        for test_id, names in owners.items()
-        if len(names) > 1
+        test_id: sorted(owners[test_id])
+        for test_id in sorted(owners)
+        if len(owners[test_id]) > 1
     }
     expected_duplicates = sorted(
         test_id for test_id, count in baseline_counts.items() if count > 1
@@ -191,13 +203,17 @@ def redact_completeness_report(report: Mapping[str, Any]) -> dict[str, Any]:
                 test_aliases[value]: [
                     snapshot_aliases[name] for name in duplicates[value]
                 ]
-                for value in duplicates
+                for value in sorted(duplicates)
             },
             "expected_duplicates": [
                 test_aliases[value] for value in expected_duplicates
             ],
             "snapshots": {
-                snapshot_aliases[name]: dict(snapshots[name]) for name in snapshots
+                snapshot_aliases[name]: {
+                    key: snapshots[name][key]
+                    for key in ("raw_results", "unique_results", "reruns")
+                }
+                for name in snapshots
             },
         }
     except AllureCompletenessError:
@@ -248,13 +264,10 @@ def read_allure_snapshot(
     return actual
 
 
-def write_completeness_report(
-    report: Mapping[str, Any], destination: str | os.PathLike[str]
-) -> Path:
-    """Atomically replace a JSON report, preserving the old file on write failure."""
+def _stage_report(report: Mapping[str, Any], path: Path) -> Path:
+    """Serialize and fsync one report without replacing its destination."""
     if not isinstance(report, Mapping):
         raise AllureCompletenessError("report must be a mapping")
-    path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=path.name + ".", suffix=".tmp", dir=path.parent
@@ -262,11 +275,10 @@ def write_completeness_report(
     temporary = Path(temporary_name)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(report, stream, ensure_ascii=False, indent=2)
+            json.dump(report, stream, ensure_ascii=False, indent=2, allow_nan=False)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
     except Exception:
         try:
             os.close(descriptor)
@@ -274,7 +286,110 @@ def write_completeness_report(
             pass
         temporary.unlink(missing_ok=True)
         raise
+    return temporary
+
+
+def write_completeness_report(
+    report: Mapping[str, Any], destination: str | os.PathLike[str]
+) -> Path:
+    """Atomically replace a strict JSON report, preserving the old file on failure."""
+    path = Path(destination)
+    temporary = _stage_report(report, path)
+    try:
+        os.replace(temporary, path)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
     return path
+
+
+_PAIR_LOCKS: dict[str, threading.Lock] = {}
+_PAIR_LOCKS_GUARD = threading.Lock()
+
+
+@contextmanager
+def _report_pair_lock(raw_path: Path, redacted_path: Path):
+    """Serialize writers of one output pair within and across processes."""
+    identity = "\n".join(sorted((_path_key(raw_path), _path_key(redacted_path))))
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    with _PAIR_LOCKS_GUARD:
+        thread_lock = _PAIR_LOCKS.setdefault(digest, threading.Lock())
+    with thread_lock:
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = raw_path.parent / f".allure-completeness-{digest[:16]}.lock"
+        descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT)
+        locked = False
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                if os.fstat(descriptor).st_size == 0:
+                    os.write(descriptor, b"\0")
+                os.lseek(descriptor, 0, os.SEEK_SET)
+                msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(descriptor, fcntl.LOCK_EX)
+            locked = True
+            yield
+        finally:
+            try:
+                if locked:
+                    if os.name == "nt":
+                        os.lseek(descriptor, 0, os.SEEK_SET)
+                        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+                    else:
+                        fcntl.flock(descriptor, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            finally:
+                os.close(descriptor)
+
+
+def _report_id(report: Mapping[str, Any]) -> str:
+    serialized = json.dumps(
+        report,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
+def _write_completeness_pair(
+    report: Mapping[str, Any],
+    raw_destination: str | os.PathLike[str],
+    redacted_destination: str | os.PathLike[str],
+) -> tuple[Path, Path]:
+    """Stage both reports, then replace them under one lock with a shared ID.
+
+    Two replacements cannot be one filesystem transaction. A crash between them leaves
+    different ``report_id`` values, which readers must reject instead of mixing runs.
+    """
+    raw_path = Path(raw_destination)
+    redacted_path = Path(redacted_destination)
+    _ensure_output_separate(redacted_path, [raw_path])
+    report_id = _report_id(report)
+    raw_value = dict(report)
+    raw_value["report_id"] = report_id
+    redacted_value = redact_completeness_report(report)
+    redacted_value["report_id"] = report_id
+    with _report_pair_lock(raw_path, redacted_path):
+        raw_temporary = _stage_report(raw_value, raw_path)
+        try:
+            redacted_temporary = _stage_report(redacted_value, redacted_path)
+        except Exception:
+            raw_temporary.unlink(missing_ok=True)
+            raise
+        try:
+            os.replace(raw_temporary, raw_path)
+            os.replace(redacted_temporary, redacted_path)
+        finally:
+            raw_temporary.unlink(missing_ok=True)
+            redacted_temporary.unlink(missing_ok=True)
+    return raw_path, redacted_path
 
 
 def _read_json_map(path: Path) -> Mapping[str, str]:
@@ -318,23 +433,22 @@ def main(argv: list[str] | None = None) -> int:
             for name, directory in selectors
         }
         report = validate_completeness(baseline, snapshots)
-        write_completeness_report(report, options.output)
-        write_completeness_report(
-            redact_completeness_report(report), options.redacted_output
+        _write_completeness_pair(
+            report, options.output, options.redacted_output
         )
     except _OutputCollision as exc:
         print(f"ALLURE COMPLETENESS: FAIL — {exc}")
         return 1
-    except (OSError, UnicodeError, RecursionError, AllureCompletenessError) as exc:
+    except (
+        OSError, UnicodeError, RecursionError, MemoryError, AllureCompletenessError
+    ) as exc:
         failure = {"ok": False, "error": str(exc)}
-        for destination, value in (
-            (options.output, failure),
-            (options.redacted_output, redact_completeness_report(failure)),
-        ):
-            try:
-                write_completeness_report(value, destination)
-            except OSError as write_error:
-                print(f"ALLURE COMPLETENESS: cannot write failure report — {write_error}")
+        try:
+            _write_completeness_pair(
+                failure, options.output, options.redacted_output
+            )
+        except (OSError, AllureCompletenessError) as write_error:
+            print(f"ALLURE COMPLETENESS: cannot write failure reports — {write_error}")
         print(f"ALLURE COMPLETENESS: FAIL — {exc}")
         return 1
     print(f"expected: {report['expected_count']}")
