@@ -444,7 +444,7 @@
       "path": "docs/wiki/decisions/docs-architecture.md",
       "title": "ADR — архитектура документации: AGENTS + Procedures + Wiki",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [

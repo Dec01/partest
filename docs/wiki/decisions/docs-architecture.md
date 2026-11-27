@@ -1,7 +1,7 @@
 ---
 title: "ADR — архитектура документации: AGENTS + Procedures + Wiki"
 status: current
-verified: 2026-11-14
+verified: 2026-11-27
 sources: [tools/docs_common.py, tools/docs_lint.py, tools/docs_index.py, docs/wiki/WIKI.md]
 audience: maintainer
 ships_in_wheel: false
