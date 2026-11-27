@@ -631,3 +631,48 @@ def test_userinfo_is_cleared_from_resolve_traceback_and_parser_chain(mock):
         resolve_swagger("https://userinfo-user:userinfo-secret@h.example/spec")
 
     _assert_clean_openapi_traceback(caught.value, "userinfo-user", "userinfo-secret")
+
+
+def test_sensitive_header_is_removed_from_actual_parser_error_text(tmp_path):
+    secret = "parser-probe-secret"  # publish-ok: synthetic credential-erasure fixture
+    source = tmp_path / "invalid.yaml"
+    source.write_text(f"openapi: !<{secret}> value\n", encoding="utf-8")
+    with pytest.raises(OpenApiResolveError) as unprotected:
+        resolve_swagger(source)
+    assert secret in str(unprotected.value)
+
+    with pytest.raises(OpenApiResolveError) as caught:
+        resolve_swagger(source, headers={"Authorization": secret})
+
+    _assert_clean_openapi_traceback(caught.value, secret)
+
+
+def test_confpartest_sensitive_header_is_removed_from_actual_parser_error_text(tmp_path):
+    from partest.openapi import resolve_from_confpartest
+
+    secret = "wrapper-parser-probe-secret"  # publish-ok: synthetic credential-erasure fixture
+    source = tmp_path / "invalid.yaml"
+    source.write_text(f"openapi: !<{secret}> value\n", encoding="utf-8")
+    with pytest.raises(OpenApiResolveError) as unprotected:
+        resolve_swagger(source)
+    assert secret in str(unprotected.value)
+
+    class Conf:
+        swagger_files = {"api": ["local", str(source)]}
+
+    with pytest.raises(OpenApiResolveError) as caught:
+        resolve_from_confpartest(Conf, headers={"Authorization": secret})
+
+    _assert_clean_openapi_traceback(caught.value, secret)
+
+
+@pytest.mark.parametrize("headers", [None, {"Accept": "application/yaml"}])
+def test_yaml_parser_error_stays_chained_without_credentials(tmp_path, headers):
+    source = tmp_path / "invalid.yaml"
+    source.write_text("openapi: [\n", encoding="utf-8")
+
+    with pytest.raises(OpenApiResolveError) as caught:
+        resolve_swagger(source, headers=headers)
+
+    assert isinstance(caught.value.__cause__, openapi.yaml.parser.ParserError)
+    assert caught.value.__suppress_context__  # explicit ``raise … from cause``

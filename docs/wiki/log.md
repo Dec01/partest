@@ -18,7 +18,13 @@ allow_version_literals: true
 По явной просьбе человека `__version__` поднят до 2.10.0; `CHANGELOG.md` «Unreleased» →
 «2.10.0 — 2026-11-27». [[status]] различает подготовленный релиз и последний публичный 2.9.0;
 [[howto/migration]] описывает переход на Allure completeness и безопасные ошибки OpenAPI.
-Полный набор на Python 3.14.4 — 1579 passed, 2 skipped. Публикация не выполнялась.
+После независимых контрольных ролей усилен strict JSON, обработаны глубокая вложенность, неверная
+UTF-8 и коллизии `--output` с входными файлами; добавлены регрессии реального текста ошибок и
+сохранения YAML parser cause. [[howto/recipes]] и [[howto/enterprise]] уточняют sensitive caller
+headers и chaining; [[proposals]] получил спорные J2/J3. По решению человека J3 закрыт двумя
+отчётами: защищённым raw и отдельным redacted с однозначными псевдонимами IDs и snapshot names.
+Полный набор на Python 3.14.4 — 1595 passed, 2 skipped, 2 warnings; строгие ворота, сборка и twine
+пройдены. Публикация не выполнялась.
 
 ## 2026-11-26 · update · fail-closed полнота Allure-шардов
 

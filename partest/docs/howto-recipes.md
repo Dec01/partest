@@ -221,9 +221,11 @@ spec = resolve_from_confpartest(service="myservice")      # uses its swagger_aut
 Public names (`partest.openapi.__all__`): `resolve_swagger`, `resolve_from_confpartest`,
 `OpenApiResolveError`, `SpecSource`, `DEFAULT_MAX_SPEC_BYTES`. A string is a URL when it starts
 with `http://` or `https://` in any case, else a local path. Every failure is
-`OpenApiResolveError`, its text without URL credentials, explicit Basic Auth values or query
-string and without a chained exception (a YAML parse error without explicit credentials keeps
-the parser's exception chained). For a URL:
+`OpenApiResolveError`, its text without URL credentials, explicit Basic Auth values, query string
+or values of caller headers recognized by `DEFAULT_SENSITIVE_HEADERS` (case-insensitive).
+With any of those credentials the original frames are suppressed and their values are cleared
+from library traceback locals. Without them a YAML parse error keeps the parser's exception in
+`__cause__`; ordinary non-sensitive headers do not change that chaining. For a URL:
 
 - keyword-only `auth=(username, password)` goes as basic `auth=`; URL `user:password@` is used
   when explicit auth is omitted. `resolve_from_confpartest` selects `swagger_auth` by the

@@ -8,9 +8,15 @@
   explicit expected-test manifest with named raw Allure snapshots. Its public API validates
   missing/extra IDs, expected duplicates and cross-snapshot duplicates while permitting reruns
   inside one snapshot, reads raw results only through an exact caller-owned `fullName` map, rejects
-  conflicting `historyId` values, and atomically writes the JSON report. The matching CLI is
-  `python -m partest.allure_completeness`. Handled CLI input errors atomically replace a previous
-  report with `ok: false` rather than leaving a stale successful proof. The module does not guess
+  conflicting `historyId` values, and atomically writes protected raw and separately shareable
+  pseudonymized JSON reports. `redact_completeness_report` gives every distinct test ID and snapshot
+  name a collision-free alias without exposing a reverse map. The CLI requires both output paths.
+  Duplicate keys at any JSON
+  object depth, excessive nesting and invalid UTF-8 are rejected without retaining source JSON in an
+  exception chain. The matching CLI is `python -m partest.allure_completeness`. Handled CLI input
+  errors atomically replace a previous report with `ok: false` rather than leaving a stale successful
+  proof. An output path that resolves to the baseline, ID map or a raw result is refused without
+  writing either a success or a failure report over that input. The module does not guess
   pytest/parameter IDs, inspect test outcomes, or prove snapshot provenance and source/config digests.
 
 ### Fixed

@@ -117,7 +117,7 @@
       "path": "docs/wiki/components/allure-completeness.md",
       "title": "Allure execution completeness",
       "status": "current",
-      "verified": "2026-11-26",
+      "verified": "2026-11-27",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -141,14 +141,14 @@
           "text": "What the proof does not say"
         }
       ],
-      "chars": 3711
+      "chars": 4869
     },
     {
       "slug": "components/overview",
       "path": "docs/wiki/components/overview.md",
       "title": "Package map — what lives where",
       "status": "current",
-      "verified": "2026-11-26",
+      "verified": "2026-11-27",
       "audience": "agent",
       "ships_in_wheel": true,
       "sources": [
@@ -229,7 +229,7 @@
       "path": "docs/wiki/components/project-gen.md",
       "title": "partest-gen — генератор в соседнем репозитории",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "agent",
       "ships_in_wheel": false,
       "sources": [
@@ -401,7 +401,7 @@
       "path": "docs/wiki/decisions/distribution.md",
       "title": "ADR — как распространяется partest",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -491,7 +491,7 @@
       "path": "docs/wiki/decisions/docs-in-wheel.md",
       "title": "ADR — документация внутри колеса и генерация partest/docs",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -600,7 +600,7 @@
       "path": "docs/wiki/howto/contribute.md",
       "title": "Developing partest",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -719,7 +719,7 @@
       "path": "docs/wiki/howto/enterprise.md",
       "title": "Enterprise notes — shared client, retries, redaction, xdist",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -796,7 +796,7 @@
           "text": "Soft Allure dependency"
         }
       ],
-      "chars": 21954
+      "chars": 22257
     },
     {
       "slug": "howto/layers",
@@ -1075,7 +1075,7 @@
           "text": "Checklist after bump"
         }
       ],
-      "chars": 51634
+      "chars": 52336
     },
     {
       "slug": "howto/permissions",
@@ -1209,7 +1209,7 @@
       "path": "docs/wiki/howto/recipes.md",
       "title": "Recipes — consumer-side adapters",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -1324,14 +1324,14 @@
           "text": "\"errors\": [{\"field\": \"name\", \"code\": \"required\", \"message\": \"must not be blank\"}]}"
         }
       ],
-      "chars": 21926
+      "chars": 22156
     },
     {
       "slug": "howto/release",
       "path": "docs/wiki/howto/release.md",
       "title": "Release checklist",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -1929,14 +1929,14 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 46229
+      "chars": 46760
     },
     {
       "slug": "proposals",
       "path": "docs/wiki/proposals.md",
       "title": "Предложения по развитию сверх бэклога",
       "status": "draft",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -1946,6 +1946,9 @@
         "partest/pytest_plugin.py",
         "partest/reports/payload.py",
         "partest/security/risk.py",
+        "partest/allure_completeness.py",
+        "partest/openapi.py",
+        "partest/redact.py",
         "setup.py",
         "requirements.txt",
         "tools/docs_index.py"
@@ -2228,11 +2231,19 @@
           "text": "J1. Владелец fail-closed сверки полноты Allure-шардов"
         },
         {
+          "level": 3,
+          "text": "J2. Должна ли id-map быть инъективной · 2026-11-27"
+        },
+        {
+          "level": 3,
+          "text": "J3. Точные test IDs в отчёте против безусловной redaction · 2026-11-27"
+        },
+        {
           "level": 2,
           "text": "Чего делать не стоит"
         }
       ],
-      "chars": 59732
+      "chars": 62032
     },
     {
       "slug": "status",
@@ -2345,7 +2356,8 @@
     "partest/allure_completeness.py": [
       "components/allure-completeness",
       "components/overview",
-      "howto/migration"
+      "howto/migration",
+      "proposals"
     ],
     "partest/auth/__init__.py": [
       "components/overview"
@@ -2467,7 +2479,8 @@
       "components/overview",
       "howto/enterprise",
       "howto/migration",
-      "howto/recipes"
+      "howto/recipes",
+      "proposals"
     ],
     "partest/optin.py": [
       "components/overview"
@@ -2497,7 +2510,8 @@
     ],
     "partest/redact.py": [
       "howto/enterprise",
-      "howto/migration"
+      "howto/migration",
+      "proposals"
     ],
     "partest/reporting/__init__.py": [
       "components/overview",

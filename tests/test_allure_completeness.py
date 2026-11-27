@@ -8,6 +8,7 @@ from partest.allure_completeness import (
     AllureCompletenessError,
     main,
     read_allure_snapshot,
+    redact_completeness_report,
     validate_completeness,
     write_completeness_report,
 )
@@ -47,6 +48,42 @@ def test_report_retains_missing_extra_cross_snapshot_and_expected_duplicates():
     assert report["extra"] == ["test_x"]
     assert report["duplicates"] == {"test_a": ["one", "two"]}
     assert report["expected_duplicates"] == ["test_a"]
+
+
+def test_redacted_report_pseudonymizes_ids_without_collapsing_them():
+    report = validate_completeness(
+        ["case[param=one]", "case[param=one]", "missing[param=three]"],
+        {
+            "shard-private-one": ["case[param=one]", "case[param=two]"],
+            "shard-private-two": ["case[param=one]"],
+        },
+    )
+
+    redacted = redact_completeness_report(report)
+
+    assert redacted["ok"] == report["ok"] is False
+    assert redacted["redaction"] == "pseudonymized-v1"
+    assert len(set(redacted["missing"] + redacted["extra"])) == 2
+    duplicate_id, duplicate_snapshots = next(iter(redacted["duplicates"].items()))
+    assert duplicate_id.startswith("test-")
+    assert len(duplicate_snapshots) == 2
+    assert len(set(duplicate_snapshots)) == 2
+    assert redacted["expected_duplicates"] == [duplicate_id]
+    serialized = json.dumps(redacted)
+    for sensitive in (
+        "case[param=one]", "case[param=two]", "missing[param=three]",
+        "shard-private-one", "shard-private-two",
+    ):
+        assert sensitive not in serialized
+
+
+def test_redacted_failure_does_not_retain_raw_error_text():
+    failure = {"ok": False, "error": "snapshot 'private-name' contains an invalid test ID"}
+
+    assert redact_completeness_report(failure) == {
+        "ok": False,
+        "error": "see protected completeness report",
+    }
 
 
 def test_empty_expected_is_not_a_complete_proof():
@@ -199,10 +236,15 @@ def test_cli_writes_complete_report(tmp_path, capsys):
     exit_code = main([
         "--baseline", str(baseline), "--id-map", str(id_map),
         "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
     ])
 
     assert exit_code == 0
     assert json.loads(output.read_text(encoding="utf-8"))["ok"] is True
+    redacted_text = output.with_name("redacted.json").read_text(encoding="utf-8")
+    assert json.loads(redacted_text)["redaction"] == "pseudonymized-v1"
+    assert "test_a" not in redacted_text
+    assert "one" not in redacted_text
     assert "ALLURE COMPLETENESS: OK" in capsys.readouterr().out
 
 
@@ -214,10 +256,14 @@ def test_cli_writes_incomplete_report_and_fails(tmp_path, capsys):
     exit_code = main([
         "--baseline", str(baseline), "--id-map", str(id_map),
         "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
     ])
 
     assert exit_code == 1
     assert json.loads(output.read_text(encoding="utf-8"))["missing"] == ["test_missing"]
+    redacted_text = output.with_name("redacted.json").read_text(encoding="utf-8")
+    assert json.loads(redacted_text)["missing"] == ["test-0001"]
+    assert "test_missing" not in redacted_text
     assert "ALLURE COMPLETENESS: FAIL" in capsys.readouterr().out
 
 
@@ -230,6 +276,7 @@ def test_cli_rejects_duplicate_snapshot_selector(tmp_path, capsys):
         "--baseline", str(baseline), "--id-map", str(id_map),
         "--snapshot", f"one={snapshot}", "--snapshot", f"one={snapshot}",
         "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
     ])
 
     assert exit_code == 1
@@ -237,3 +284,133 @@ def test_cli_rejects_duplicate_snapshot_selector(tmp_path, capsys):
     assert failure["ok"] is False
     assert failure["error"] == "duplicate snapshot selector"
     assert "duplicate snapshot selector" in capsys.readouterr().out
+
+
+def test_cli_rejects_duplicate_id_map_keys(tmp_path):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    id_map.write_text(
+        '{"pkg.test_a":"test_a","pkg.test_a":"test_b"}', encoding="utf-8"
+    )
+    output = tmp_path / "report.json"
+    output.write_text('{"ok": true}\n', encoding="utf-8")
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
+    ])
+
+    assert exit_code == 1
+    failure = json.loads(output.read_text(encoding="utf-8"))
+    assert failure == {"ok": False, "error": "duplicate JSON object key: ids.json"}
+
+
+def test_raw_snapshot_rejects_duplicate_keys_without_chaining_source(tmp_path):
+    snapshot = tmp_path / "raw"
+    snapshot.mkdir()
+    result = snapshot / "a-result.json"
+    result.write_text(
+        '{"fullName":"pkg.test_a","fullName":"pkg.test_b"}', encoding="utf-8"
+    )
+
+    with pytest.raises(AllureCompletenessError) as caught:
+        read_allure_snapshot(snapshot, {"pkg.test_a": "test_a"})
+
+    assert str(caught.value) == "duplicate JSON object key: a-result.json"
+    assert caught.value.__cause__ is None
+    assert caught.value.__context__ is None
+
+
+def test_cli_rejects_duplicate_raw_result_keys(tmp_path):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    (snapshot / "a-result.json").write_text(
+        '{"fullName":"pkg.test_a","fullName":"pkg.test_b"}', encoding="utf-8"
+    )
+    output = tmp_path / "report.json"
+    output.write_text('{"ok": true}\n', encoding="utf-8")
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
+    ])
+
+    assert exit_code == 1
+    assert json.loads(output.read_text(encoding="utf-8")) == {
+        "ok": False, "error": "duplicate JSON object key: a-result.json"
+    }
+
+
+def test_cli_deep_json_replaces_stale_success_with_failure(tmp_path):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    (snapshot / "deep-result.json").write_text("[" * 200_000, encoding="utf-8")
+    output = tmp_path / "report.json"
+    output.write_text('{"ok": true}\n', encoding="utf-8")
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
+    ])
+
+    assert exit_code == 1
+    failure = json.loads(output.read_text(encoding="utf-8"))
+    assert failure == {"ok": False, "error": "invalid Allure result JSON: deep-result.json"}
+
+
+def test_cli_invalid_utf8_baseline_replaces_stale_success_with_failure(tmp_path):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    baseline.write_bytes(b"\xff")
+    output = tmp_path / "report.json"
+    output.write_text('{"ok": true}\n', encoding="utf-8")
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
+    ])
+
+    assert exit_code == 1
+    assert json.loads(output.read_text(encoding="utf-8")) == {
+        "ok": False, "error": "baseline cannot be read"
+    }
+
+
+@pytest.mark.parametrize("collision", ["baseline", "id-map", "raw-result"])
+def test_cli_output_collision_preserves_input_bytes(tmp_path, collision, capsys):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    inputs = {
+        "baseline": baseline,
+        "id-map": id_map,
+        "raw-result": snapshot / "a-result.json",
+    }
+    output = inputs[collision]
+    before = {path: path.read_bytes() for path in inputs.values()}
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(output.with_name("redacted.json")),
+    ])
+
+    assert exit_code == 1
+    assert "must not overwrite an input file" in capsys.readouterr().out
+    assert {path: path.read_bytes() for path in inputs.values()} == before
+
+
+@pytest.mark.parametrize("collision", ["raw-output", "baseline"])
+def test_cli_redacted_output_collision_preserves_existing_files(tmp_path, collision):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    output = tmp_path / "report.json"
+    output.write_text("raw previous", encoding="utf-8")
+    redacted_output = output if collision == "raw-output" else baseline
+    before = {path: path.read_bytes() for path in (baseline, id_map, output)}
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 1
+    assert {path: path.read_bytes() for path in before} == before

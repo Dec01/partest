@@ -1,8 +1,8 @@
 ---
 title: Предложения по развитию сверх бэклога
 status: draft
-verified: 2026-11-14
-sources: [partest/coverage.py, partest/http/client.py, partest/tracking.py, partest/pytest_plugin.py, partest/reports/payload.py, partest/security/risk.py, setup.py, requirements.txt, tools/docs_index.py]
+verified: 2026-11-27
+sources: [partest/coverage.py, partest/http/client.py, partest/tracking.py, partest/pytest_plugin.py, partest/reports/payload.py, partest/security/risk.py, partest/allure_completeness.py, partest/openapi.py, partest/redact.py, setup.py, requirements.txt, tools/docs_index.py]
 audience: maintainer
 ships_in_wheel: false
 allow_version_literals: true
@@ -934,6 +934,40 @@ digest доказывает манифест вызывающей стороны
 Veha/потребитель — связывание с прогоном». Реализация находится в
 `partest.allure_completeness` и [[components/allure-completeness]]; provenance в её контракт не
 входит. Переход потребителя по-прежнему ждёт отдельного выпуска.
+
+### J2. Должна ли id-map быть инъективной · 2026-11-27
+
+Сейчас разные точные Allure `fullName` могут указывать на один expected test ID. Внутри одного
+snapshot такие результаты считаются разрешёнными reruns при согласованном `historyId`; пересечение
+ID между snapshots остаётся ошибкой. **Предложение:** отклонять неуникальные значения id-map, чтобы
+один expected ID нельзя было доказать двумя разными тестовыми именами. **За:** более строгая
+однозначность доказательства. **Против:** осознанные алиасы одного теста перестанут работать, а
+повторы внутри snapshot уже отличаются от пересечения шардов. Решение за человеком; текущий
+контракт не изменён.
+
+### J3. Точные test IDs в отчёте против безусловной redaction · 2026-11-27
+
+Отчёт полноты содержит caller-owned expected/actual IDs, включая параметризованные значения, как
+точное доказательство missing/extra/duplicates. Компонентная документация уже относит baseline,
+id-map и отчёт к чувствительным артефактам проекта. Контроль безопасности указал, что общее правило
+семейства требует пропускать всё, что уходит наружу процесса, через `partest.redact`.
+
+Возможные решения:
+
+1. **Явно закрепить единственный raw-отчёт как чувствительный артефакт.** Сохраняются точные IDs,
+   но нужен документированный исключительный контракт и защищённое хранение у потребителя.
+2. **Маскировать строки в том же отчёте через `partest.redact`.** Секретоподобные фрагменты
+   удаляются, но доказательство больше не побайтово совпадает с входными IDs; разные IDs могут
+   совпасть после маскировки, особенно как ключи `duplicates`.
+3. **Разделить raw и redacted артефакты.** Точный отчёт остаётся в защищённой зоне, отдельный
+   публичный отчёт содержит маскированные IDs. Цена — два формата/пути записи и явные правила,
+   какой артефакт является доказательством.
+
+**Решено человеком 2026-11-27:** выбраны два отчёта. `--output` сохраняет защищённое raw-доказательство
+с точными IDs; обязательный отдельный `--redacted-output` содержит псевдонимы `pseudonymized-v1` без
+обратной карты. Разные IDs и имена snapshots не схлопываются после маскировки; failure redacted не
+повторяет текст raw-ошибки. Публичный API получил `redact_completeness_report`. Доказательством
+остаётся raw-отчёт, за его защищённое хранение отвечает потребитель; наружу передаётся redacted.
 
 ## Чего делать не стоит
 

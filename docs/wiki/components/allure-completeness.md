@@ -1,7 +1,7 @@
 ---
 title: Allure execution completeness
 status: current
-verified: 2026-11-26
+verified: 2026-11-27
 sources: [partest/allure_completeness.py]
 audience: user
 ships_in_wheel: true
@@ -19,22 +19,29 @@ matrix is complete.
 from partest.allure_completeness import (
     AllureCompletenessError,
     read_allure_snapshot,
+    redact_completeness_report,
     validate_completeness,
     write_completeness_report,
 )
 ```
 
 - `validate_completeness(expected, snapshots)` accepts expected IDs and a mapping
-  `snapshot name → actual IDs`. It returns a deterministic report with `ok`, `missing`, `extra`,
-  `duplicates` (the same ID in different snapshots), `expected_duplicates` and per-snapshot
+  `snapshot name → actual IDs`. It returns a deterministic **raw** report with `ok`, `missing`,
+  `extra`, `duplicates` (the same ID in different snapshots), `expected_duplicates` and per-snapshot
   raw/unique/rerun counts. Repetitions inside one snapshot are reruns and are allowed.
+- `redact_completeness_report(report)` returns a separate `pseudonymized-v1` report. Every distinct
+  caller-owned test ID and snapshot name gets a deterministic alias within that report; aliases do
+  not collapse distinct values, and no reverse mapping is exposed. Handled input failures contain
+  only `see protected completeness report`, not the raw error text.
 - `read_allure_snapshot(directory, id_map)` reads only `*-result.json` and resolves each exact
   Allure `fullName` through the caller's `id_map`. It returns mapped IDs, including reruns.
-- `write_completeness_report(report, destination)` atomically replaces the JSON report through a
-  sibling temporary file and `os.replace`.
-- `AllureCompletenessError` means the input cannot prove completeness. Malformed JSON, unknown
-  `fullName`, empty raw directories and conflicting non-empty `historyId` values for one mapped
-  test are errors, not a partially successful proof.
+- `write_completeness_report(report, destination)` atomically replaces either the raw or the redacted
+  JSON report through a sibling temporary file and `os.replace`.
+- `AllureCompletenessError` means the input cannot prove completeness. Malformed or excessively
+  nested JSON, duplicate keys at any object depth, invalid UTF-8, unknown `fullName`, empty raw
+  directories and conflicting non-empty `historyId` values for one mapped test are errors, not a
+  partially successful proof. A duplicate-key error names the file but not the key or its value;
+  malformed source JSON is not retained through exception chaining.
 
 An empty baseline, missing or extra IDs, a repeated expected ID and cross-snapshot duplicates produce
 `ok: false`. Invalid input types and empty IDs raise `AllureCompletenessError`.
@@ -59,12 +66,17 @@ python -m partest.allure_completeness \
   --id-map ids.json \
   --snapshot first=artifacts/first \
   --snapshot second=artifacts/second \
-  --output completeness.json
+  --output completeness.raw.json \
+  --redacted-output completeness.redacted.json
 ```
 
-The CLI writes an incomplete report before returning `1`. A handled input error atomically replaces
-any previous report with `ok: false` and an `error` message, so a stale successful proof is not left
-behind. Argparse usage errors return `2`; success returns `0`.
+`--output` is the protected raw evidence with exact IDs; `--redacted-output` is the separately
+shareable pseudonymized report. Both paths are required and must differ. The CLI writes both
+incomplete reports before returning `1`. A handled input error atomically replaces both previous
+reports with `ok: false`: raw retains the diagnostic, redacted points to the protected report without
+repeating its text. Argparse usage errors return `2`; success returns `0`. If either output resolves
+to the baseline, ID map, any raw `*-result.json` or the other output, the CLI returns `1` without
+writing either report: existing evidence keeps its original bytes.
 
 ## What the proof does not say
 
@@ -81,6 +93,7 @@ the external run manifest must distinguish that interrupted attempt from a compl
 The report does not inspect test status: a failed or skipped test still counts as executed. It also
 does not replace the serial OpenAPI coverage procedure in [[howto/coverage-html]].
 
-Test IDs and parameter values can be sensitive. The library never collects `repr()` values itself,
-but the caller-provided baseline, ID map and resulting report must be handled according to the
-project's data policy. Attachments are never opened.
+Test IDs, parameter values and snapshot names can be sensitive. The library never collects `repr()`
+values itself. The caller-provided baseline, ID map and raw report are protected artifacts; share
+only the pseudonymized report outside that boundary, according to the project's data policy.
+Attachments are never opened.

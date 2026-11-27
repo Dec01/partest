@@ -140,9 +140,12 @@ CLI without a stand: `python -m partest.reports compare|badge|stubs|render`.
 For a suite executed in shards, separately prove execution completeness with
 `python -m partest.allure_completeness`: supply the explicit expected-test baseline, an exact
 Allure `fullName` map and every raw snapshot. Missing/extra IDs and cross-shard duplicates fail the
-proof; reruns inside one shard do not. Bind snapshots to the same source/config manifest before
-trusting them. This check concerns executed test IDs, not OpenAPI coverage or test outcomes; see
-`docs/wiki/components/allure-completeness.md`.
+proof; reruns inside one shard do not. Duplicate JSON keys and excessive nesting are invalid input.
+Provide both `--output` for protected raw evidence and `--redacted-output` for the separately
+shareable pseudonymized report; the two paths and all inputs must be distinct. Share only the
+redacted artifact outside the protected boundary. Bind snapshots to the same source/config manifest
+before trusting them. This check concerns executed test IDs, not
+OpenAPI coverage or test outcomes; see `docs/wiki/components/allure-completeness.md`.
 
 **Do not run the coverage pass under `pytest -n`** — `call_storage` is per process, and the
 number will be wrong. Run it serially until shard merging lands.

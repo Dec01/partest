@@ -19,6 +19,7 @@ from typing import Any
 __all__ = [
     "AllureCompletenessError",
     "read_allure_snapshot",
+    "redact_completeness_report",
     "validate_completeness",
     "write_completeness_report",
 ]
@@ -26,6 +27,56 @@ __all__ = [
 
 class AllureCompletenessError(ValueError):
     """Input cannot provide an unambiguous completeness proof."""
+
+
+class _DuplicateJsonKey(Exception):
+    """Internal marker whose message never carries the duplicate key or its value."""
+
+
+class _OutputCollision(AllureCompletenessError):
+    """The failure report itself must not replace one of its input files."""
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateJsonKey
+        result[key] = value
+    return result
+
+
+def _read_json(path: Path, invalid_message: str) -> Any:
+    """Read strict JSON without retaining its source text in an exception chain."""
+    text = None
+    failure = None
+    try:
+        text = path.read_text(encoding="utf-8")
+        return json.loads(text, object_pairs_hook=_unique_object)
+    except _DuplicateJsonKey:
+        failure = f"duplicate JSON object key: {path.name}"
+    except (OSError, UnicodeError, ValueError, RecursionError):
+        failure = invalid_message
+    text = None
+    raise AllureCompletenessError(failure) from None
+
+
+def _read_baseline(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        raise AllureCompletenessError("baseline cannot be read") from None
+    return _ids(text.splitlines(), "baseline")
+
+
+def _path_key(path: Path) -> str:
+    return os.path.normcase(str(path.resolve()))
+
+
+def _ensure_output_separate(output: Path, inputs: Iterable[Path]) -> None:
+    output_key = _path_key(output)
+    if any(_path_key(path) == output_key for path in inputs):
+        raise _OutputCollision("--output must not overwrite an input file")
 
 
 def _ids(values: Iterable[str], label: str) -> list[str]:
@@ -96,6 +147,65 @@ def validate_completeness(
     }
 
 
+def redact_completeness_report(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Pseudonymize caller-owned IDs without changing the completeness verdict.
+
+    Raw reports remain sensitive evidence. This separate representation uses deterministic
+    aliases within the report, so distinct IDs and snapshot names cannot collapse after
+    masking. It does not expose a reversible ID map.
+    """
+    if not isinstance(report, Mapping):
+        raise AllureCompletenessError("report must be a mapping")
+    if report.get("ok") is False and "error" in report:
+        return {"ok": False, "error": "see protected completeness report"}
+    try:
+        missing = _ids(report["missing"], "missing")
+        extra = _ids(report["extra"], "extra")
+        expected_duplicates = _ids(
+            report["expected_duplicates"], "expected_duplicates"
+        )
+        duplicates = report["duplicates"]
+        snapshots = report["snapshots"]
+        if not isinstance(duplicates, Mapping) or not isinstance(snapshots, Mapping):
+            raise AllureCompletenessError("report has an invalid structure")
+        test_ids = set(missing) | set(extra) | set(expected_duplicates) | set(duplicates)
+        snapshot_names = set(snapshots)
+        for names in duplicates.values():
+            snapshot_names.update(_ids(names, "duplicate snapshots"))
+        test_aliases = {
+            value: f"test-{number:04d}"
+            for number, value in enumerate(sorted(test_ids), start=1)
+        }
+        snapshot_aliases = {
+            value: f"snapshot-{number:04d}"
+            for number, value in enumerate(sorted(snapshot_names), start=1)
+        }
+        return {
+            "ok": report["ok"],
+            "redaction": "pseudonymized-v1",
+            "expected_count": report["expected_count"],
+            "executed_unique_count": report["executed_unique_count"],
+            "missing": [test_aliases[value] for value in missing],
+            "extra": [test_aliases[value] for value in extra],
+            "duplicates": {
+                test_aliases[value]: [
+                    snapshot_aliases[name] for name in duplicates[value]
+                ]
+                for value in duplicates
+            },
+            "expected_duplicates": [
+                test_aliases[value] for value in expected_duplicates
+            ],
+            "snapshots": {
+                snapshot_aliases[name]: dict(snapshots[name]) for name in snapshots
+            },
+        }
+    except AllureCompletenessError:
+        raise
+    except (KeyError, TypeError, ValueError):
+        raise AllureCompletenessError("report has an invalid structure") from None
+
+
 def read_allure_snapshot(
     directory: str | os.PathLike[str], id_map: Mapping[str, str]
 ) -> list[str]:
@@ -118,12 +228,7 @@ def read_allure_snapshot(
     actual: list[str] = []
     history_ids: dict[str, str] = {}
     for path in paths:
-        try:
-            result = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError) as exc:
-            raise AllureCompletenessError(
-                f"invalid Allure result JSON: {path.name}"
-            ) from exc
+        result = _read_json(path, f"invalid Allure result JSON: {path.name}")
         if not isinstance(result, dict):
             raise AllureCompletenessError(f"Allure result is not an object: {path.name}")
         full_name = result.get("fullName")
@@ -173,10 +278,7 @@ def write_completeness_report(
 
 
 def _read_json_map(path: Path) -> Mapping[str, str]:
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
-        raise AllureCompletenessError("id-map cannot be read") from exc
+    value = _read_json(path, "id-map cannot be read")
     if not isinstance(value, dict):
         raise AllureCompletenessError("id-map must be a JSON object")
     return value
@@ -189,29 +291,50 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--id-map", type=Path, required=True)
     parser.add_argument("--snapshot", action="append", required=True, metavar="NAME=DIR")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--redacted-output", type=Path, required=True)
     options = parser.parse_args(argv)
     try:
-        baseline = _ids(
-            options.baseline.read_text(encoding="utf-8").splitlines(), "baseline"
-        )
-        id_map = _read_json_map(options.id_map)
-        snapshots = {}
+        selectors: list[tuple[str, Path]] = []
+        names = set()
         for raw in options.snapshot:
             name, separator, directory = raw.partition("=")
             if not name or not separator or not directory:
                 raise AllureCompletenessError("--snapshot must be NAME=DIR")
-            if name in snapshots:
+            if name in names:
                 raise AllureCompletenessError("duplicate snapshot selector")
-            snapshots[name] = read_allure_snapshot(directory, id_map)
+            names.add(name)
+            selectors.append((name, Path(directory)))
+        inputs = [options.baseline, options.id_map]
+        for _, directory in selectors:
+            inputs.extend(directory.glob("*-result.json"))
+        _ensure_output_separate(options.output, inputs)
+        _ensure_output_separate(
+            options.redacted_output, [*inputs, options.output]
+        )
+        baseline = _read_baseline(options.baseline)
+        id_map = _read_json_map(options.id_map)
+        snapshots = {
+            name: read_allure_snapshot(directory, id_map)
+            for name, directory in selectors
+        }
         report = validate_completeness(baseline, snapshots)
         write_completeness_report(report, options.output)
-    except (OSError, AllureCompletenessError) as exc:
-        try:
-            write_completeness_report(
-                {"ok": False, "error": str(exc)}, options.output
-            )
-        except OSError as write_error:
-            print(f"ALLURE COMPLETENESS: cannot write failure report — {write_error}")
+        write_completeness_report(
+            redact_completeness_report(report), options.redacted_output
+        )
+    except _OutputCollision as exc:
+        print(f"ALLURE COMPLETENESS: FAIL — {exc}")
+        return 1
+    except (OSError, UnicodeError, RecursionError, AllureCompletenessError) as exc:
+        failure = {"ok": False, "error": str(exc)}
+        for destination, value in (
+            (options.output, failure),
+            (options.redacted_output, redact_completeness_report(failure)),
+        ):
+            try:
+                write_completeness_report(value, destination)
+            except OSError as write_error:
+                print(f"ALLURE COMPLETENESS: cannot write failure report — {write_error}")
         print(f"ALLURE COMPLETENESS: FAIL — {exc}")
         return 1
     print(f"expected: {report['expected_count']}")
