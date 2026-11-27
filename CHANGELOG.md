@@ -50,6 +50,14 @@
 
 ### Fixed
 
+- **Allure completeness outputs cannot become snapshot inputs.** Before reading any input, the CLI
+  rejects either output whose direct parent is a snapshot directory and whose name matches
+  `*-result.json`, even when that output does not exist yet. No failure report is written to such a
+  path, so a repeated invocation cannot consume the first invocation's report as Allure evidence.
+- **Allure completeness path collisions are conservatively case-insensitive on every platform.**
+  Output/input and raw/redacted comparisons still resolve relative paths and symlinks, then apply
+  `normcase` and `casefold` universally. Case-only variants are refused even on a case-sensitive
+  filesystem; genuinely distinct paths remain allowed.
 - `resolve_swagger` and `resolve_from_confpartest` treat caller headers recognized by
   `DEFAULT_SENSITIVE_HEADERS`, including case-insensitive `Authorization`, as credentials on
   failure. Their values are removed from final error text and library traceback locals, and

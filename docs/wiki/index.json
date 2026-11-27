@@ -141,7 +141,7 @@
           "text": "What the proof does not say"
         }
       ],
-      "chars": 5631
+      "chars": 6365
     },
     {
       "slug": "components/overview",
@@ -1083,7 +1083,7 @@
           "text": "Checklist for 3.0.0"
         }
       ],
-      "chars": 55157
+      "chars": 55625
     },
     {
       "slug": "howto/permissions",
@@ -1726,6 +1726,10 @@
         },
         {
           "level": 2,
+          "text": "2026-11-27 · update · защита Allure inputs и двухрелизное окно generator"
+        },
+        {
+          "level": 2,
           "text": "2026-11-27 · update · случайный ID пары Allure-отчётов"
         },
         {
@@ -1949,7 +1953,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 48499
+      "chars": 49012
     },
     {
       "slug": "proposals",
@@ -2259,11 +2263,15 @@
           "text": "J3. Точные test IDs в отчёте против безусловной redaction · 2026-11-27"
         },
         {
+          "level": 3,
+          "text": "J4. Нижняя граница partest-gen в extra во время двухрелизного окна · 2026-11-27"
+        },
+        {
           "level": 2,
           "text": "Чего делать не стоит"
         }
       ],
-      "chars": 62106
+      "chars": 62930
     },
     {
       "slug": "status",

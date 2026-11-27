@@ -13,6 +13,14 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-27 · update · защита Allure inputs и двухрелизное окно generator
+
+CLI полноты Allure отклоняет output `*-result.json` непосредственно в snapshot до чтения входов,
+включая ещё отсутствующий файл и повторный вызов; collision-сравнение путей после `resolve` стало
+универсально case-insensitive. [[components/allure-completeness]], [[howto/migration]] и
+`CHANGELOG.md` 3.0.0 описывают оба правила. [[proposals]] J4 фиксирует спорную нижнюю границу
+`partest-gen` без изменения extra или dependency policy.
+
 ## 2026-11-27 · update · случайный ID пары Allure-отчётов
 
 Общий `report_id` теперь криптографически случайный и не зависит от содержимого отчётов, поэтому не

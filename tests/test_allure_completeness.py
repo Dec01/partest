@@ -565,3 +565,118 @@ def test_cli_redacted_output_collision_preserves_existing_files(tmp_path, collis
 
     assert exit_code == 1
     assert {path: path.read_bytes() for path in before} == before
+
+
+@pytest.mark.parametrize("output_kind", ["raw", "redacted"])
+@pytest.mark.parametrize("output_exists", [False, True], ids=["absent", "existing"])
+def test_cli_snapshot_result_output_is_rejected_before_reading_or_writing(
+    tmp_path, capsys, monkeypatch, output_kind, output_exists
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    forbidden = snapshot / "z-result.json"
+    output = tmp_path / "report.json"
+    redacted_output = tmp_path / "redacted.json"
+    if output_kind == "raw":
+        output = forbidden
+    else:
+        redacted_output = forbidden
+    other_output = redacted_output if output_kind == "raw" else output
+    other_output.write_text("previous counterpart", encoding="utf-8")
+    if output_exists:
+        forbidden.write_text("previous forbidden output", encoding="utf-8")
+
+    protected = [
+        baseline,
+        id_map,
+        snapshot / "a-result.json",
+        snapshot / "b-result.json",
+        other_output,
+    ]
+    if output_exists:
+        protected.append(forbidden)
+    before = {path: path.read_bytes() for path in protected}
+
+    def unexpected_read(*_args, **_kwargs):
+        pytest.fail("an input was read before the output collision was rejected")
+
+    monkeypatch.setattr(completeness, "_read_baseline", unexpected_read)
+    monkeypatch.setattr(completeness, "_read_json_map", unexpected_read)
+    monkeypatch.setattr(completeness, "read_allure_snapshot", unexpected_read)
+    argv = [
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ]
+
+    for _ in range(2):
+        assert main(argv) == 1
+        assert "ALLURE COMPLETENESS: FAIL" in capsys.readouterr().out
+        assert {path: path.read_bytes() for path in before} == before
+        assert forbidden.exists() is output_exists
+
+
+def test_cli_output_baseline_collision_is_conservatively_case_insensitive(
+    tmp_path, capsys
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    uppercase_baseline = baseline.with_name("Baseline.txt")
+    baseline.rename(uppercase_baseline)
+    baseline = uppercase_baseline
+    output = tmp_path / "baseline.txt"
+    redacted_output = tmp_path / "redacted.json"
+    redacted_output.write_text("previous redacted", encoding="utf-8")
+    protected = [
+        baseline,
+        id_map,
+        snapshot / "a-result.json",
+        snapshot / "b-result.json",
+        redacted_output,
+    ]
+    before = {path: path.read_bytes() for path in protected}
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 1
+    assert "must not overwrite an input file" in capsys.readouterr().out
+    assert {path: path.read_bytes() for path in before} == before
+
+
+def test_cli_output_pair_collision_is_conservatively_case_insensitive(
+    tmp_path, capsys
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    output = tmp_path / "Report.json"
+    redacted_output = tmp_path / "report.json"
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 1
+    assert "must not overwrite an input file" in capsys.readouterr().out
+    assert not output.exists()
+    assert not redacted_output.exists()
+
+
+def test_cli_conservative_case_check_allows_normal_distinct_outputs(tmp_path):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    output = tmp_path / "Report.json"
+    redacted_output = tmp_path / "report-redacted.json"
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 0
+    raw_value = json.loads(output.read_text(encoding="utf-8"))
+    redacted_value = json.loads(redacted_output.read_text(encoding="utf-8"))
+    assert raw_value["ok"] is True
+    assert raw_value["report_id"] == redacted_value["report_id"]

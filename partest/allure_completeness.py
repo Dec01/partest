@@ -83,13 +83,25 @@ def _read_baseline(path: Path) -> list[str]:
 
 
 def _path_key(path: Path) -> str:
-    return os.path.normcase(str(path.resolve()))
+    return os.path.normcase(str(path.resolve())).casefold()
 
 
 def _ensure_output_separate(output: Path, inputs: Iterable[Path]) -> None:
     output_key = _path_key(output)
     if any(_path_key(path) == output_key for path in inputs):
         raise _OutputCollision("--output must not overwrite an input file")
+
+
+def _ensure_output_not_snapshot_result(
+    output: Path, directories: Iterable[Path]
+) -> None:
+    if not output.name.casefold().endswith("-result.json"):
+        return
+    parent_key = _path_key(output.parent)
+    if any(parent_key == _path_key(directory) for directory in directories):
+        raise _OutputCollision(
+            "outputs must not be Allure *-result.json files inside a snapshot directory"
+        )
 
 
 def _ids(values: Iterable[str], label: str) -> list[str]:
@@ -416,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
         _ensure_output_separate(
             options.redacted_output, [*inputs, options.output]
         )
+        for output in (options.output, options.redacted_output):
+            _ensure_output_not_snapshot_result(
+                output, (directory for _, directory in selectors)
+            )
         baseline = _read_baseline(options.baseline)
         id_map = _read_json_map(options.id_map)
         snapshots = {

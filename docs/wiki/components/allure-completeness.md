@@ -83,9 +83,19 @@ transaction: if a crash leaves only one file replaced, readers must reject the p
 
 The CLI writes both incomplete reports before returning `1`. A handled input error replaces both
 previous reports with `ok: false`: raw retains the diagnostic, redacted points to the protected
-report without repeating its text. Argparse usage errors return `2`; success returns `0`. If either
-output resolves to the baseline, ID map, any raw `*-result.json` or the other output, the CLI
-returns `1` without writing either report: existing evidence keeps its original bytes.
+report without repeating its text. Argparse usage errors return `2`; success returns `0`.
+
+Before reading the baseline, ID map or snapshot JSON, the CLI rejects either output whose direct
+parent is a snapshot directory and whose name matches `*-result.json` (case-insensitively), whether
+or not the output already exists. This prevents a report from becoming an apparent Allure input on
+a later invocation; no failure reports are written after this collision. Outputs in other locations,
+including a nested directory that is not itself a snapshot, are not covered by this filename rule.
+
+If either output resolves to the baseline, ID map, any raw `*-result.json` or the other output, the
+CLI also returns `1` without writing either report: existing evidence keeps its original bytes.
+These comparisons resolve relative paths and symlinks, then apply `normcase` and `casefold` on every
+platform. Case-only path variants therefore collide even on a case-sensitive filesystem; genuinely
+distinct paths remain allowed.
 
 ## What the proof does not say
 
