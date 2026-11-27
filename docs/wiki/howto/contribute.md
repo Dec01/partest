@@ -39,7 +39,7 @@ Entry point for maintainers and agents working **on** the library (working **wit
 python tools/check_all.py           # everything below, in one command
 python tools/check_all.py --package # plus build the distribution and twine check
 
-python -m pytest tests/ -q          # units, docs lint, the partest-gen bridge
+python -m pytest tests/ -q          # units, docs lint, packaging regressions
 python -m partest.ui.capture_baselines --dry-run
 ```
 
@@ -83,16 +83,17 @@ python tools/docs_build_wheel.py     # regenerate partest/docs from ships_in_whe
 
 ## The generator is a separate package
 
-`partest-gen` lives in its own repository and depends on this one. What stays here is a
-deprecated bridge (`partest.project_gen`) and the methodology it reads — see
-[[components/project-gen]].
+`partest-gen` lives in its own repository and depends on this one. The old
+`partest.project_gen` bridge is removed in the current major release; the `gen` extra remains
+an installation convenience, and the supported methodology stays here — see
+[[components/project-gen]] and [[howto/migration]].
 
 Two consequences for work in this repository:
 
 - `classify_endpoint` and `p1_test_cases` are **not** internal. They have a second consumer,
   so changing their signature is a cross-package change with its own release order.
-- Never import `partest_gen` outside the bridge. It is an optional dependency; a hard one
-  would make the two packages circular.
+- Never import `partest_gen` from this package. The extra may install the separate distribution,
+  but a reverse import would make the two packages circular.
 
 ## Where things are decided
 

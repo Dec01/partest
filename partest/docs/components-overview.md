@@ -33,11 +33,9 @@ partest/
   methodology/         methodology SoT, two areas:
     api/               subtypes, matrix, classifier, inference, steps (derived from OpenAPI)
     ui/                surfaces, checks, matrix, steps (surface type declared by the consumer)
-    <name>.py          deprecated aliases for the pre-2.0.0 paths, same objects, gone in 3.0.0
   security/            RiskProfile model, SecHttp raw transport, JWT tampering
   collections/         BaseCollection, CollectionsManager
   ui/                  partest[ui]: BasePage, PageMonitor, Storage, visual, capture_baselines
-  project_gen/         deprecated bridge to the separate partest-gen distribution
   redact.py            secret redaction: redact_text, redact_url, redact_mapping, redact_headers
   http_retry.py        transport retries
   flags.py             coerce_bool/env_bool — one reading of every on/off switch
@@ -65,7 +63,6 @@ partest/
 | `methodology.ui` | surfaces × checks × depth; no classifier — the surface type is declared, not inferred |
 | `security` | `RiskProfile` model, `SecHttp`, `build_tampered_set`; entity PROFILES stay in the consumer |
 | `ui` | shared UI harness only; page objects stay in the consumer — see [UI quickstart (partest[ui])](howto-ui.md) |
-| `project_gen` | deprecated bridge to `partest_gen`; the scaffold is its own distribution, `pip install partest-gen` |
 
 ## Public surface
 

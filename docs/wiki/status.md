@@ -70,22 +70,24 @@ allow_version_literals: true
 
 ## 3. Что дальше
 
-### 3.0.0 — Python 3.14, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27
+### 3.0.0 — Python 3.14, удаление compatibility API, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27
 
-Major выбран из-за прекращения поддержки Python 3.10–3.13: metadata, classifiers, CI и аудируемые
-зависимости требуют Python >=3.14; Pillow >=13.0.0 обязателен без условных веток. Программные
-сигнатуры дополнительных несовместимостей не получили. Новый opt-in `partest.allure_completeness`
-сравнивает явный expected manifest с именованными raw Allure snapshots, не угадывает идентичность
-параметров и не доказывает chain/run/source/config provenance. Повтор внутри snapshot — rerun,
-пересечение snapshots и missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим
-`report_id`, strict RFC JSON отклоняет duplicate keys и NaN/Infinity. Ошибки `resolve_swagger` /
-`resolve_from_confpartest` очищены от значений чувствительных caller headers и исходных traceback
-frames; пустой `swagger_auth={}` не уничтожает YAML `ParserError.__cause__`. Существующие exports,
-сигнатуры и coverage payload не менялись. Контракт — `CHANGELOG.md`, раздел 3.0.0, переход —
-[[howto/migration]]. На Python 3.14.4 после major-миграции пройдены полный набор тестов,
-`check_all.py --strict-docs --package` (docs lint/index, wheel docs, build, twine) и полные ворота
-оркестра (тесты, линтер, Bandit, pip-audit requirements с consumer extras, документация).
-Публикация требует отдельных согласий человека.
+Major прекращает поддержку Python 3.10–3.13: metadata, classifiers, CI и аудируемые зависимости
+требуют Python >=3.14; Pillow >=13.0.0 обязателен без условных веток. Выполнены обещанные
+удаления: шесть плоских модулей `partest.methodology.*` заменены поддерживаемыми
+`partest.methodology.api.*`, мост `partest.project_gen` — отдельным `partest_gen`, пять `aqa_*` —
+marked-helpers. Полные replacements — [[howto/migration]]. Extra `gen` остаётся способом установить
+отдельный генератор. Новый opt-in `partest.allure_completeness` сравнивает явный expected manifest
+с именованными raw Allure snapshots, не угадывает идентичность параметров и не доказывает
+chain/run/source/config provenance. Повтор внутри snapshot — rerun, пересечение snapshots и
+missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим `report_id`, две
+filesystem replacements не атомарны как пара, а несовпадение ID выявляет partial pair. Strict RFC
+JSON отклоняет duplicate keys и NaN/Infinity на входе и выходе; redaction сохраняет только
+`raw_results`, `unique_results`, `reruns`. Ошибки `resolve_swagger` / `resolve_from_confpartest`
+очищены от значений чувствительных caller headers и исходных traceback frames; пустой
+`swagger_auth={}` не уничтожает YAML `ParserError.__cause__`. Поддерживаемые exports, сигнатуры и
+coverage payload сохранены. Контракт — `CHANGELOG.md`, раздел 3.0.0. Публикация требует отдельных
+согласий человека.
 
 ### 2.6.0 — сверка вики сайта с колесом 2.5.0 · **выпущено** 2026-10-18
 
@@ -269,41 +271,28 @@ i18n шаблонов reporting · `LIB-PERM-QUAD` labels · `LIB-REC-CLEANUP` h
 
 ## 5. Соседний пакет `partest-gen`
 
-Генератор выделен в свой дистрибутив 2026-09-07. Здесь остались мост `partest.project_gen`,
-экстра `partest[gen]` и методология, которую генератор читает. Подробности — [[components/project-gen]].
+Генератор выделен в свой дистрибутив 2026-09-07. Мост `partest.project_gen` удалён в 3.0.0;
+здесь остались установочная extra `partest[gen]` и методология, которую генератор читает.
+Поддерживаемый import — `partest_gen`. Подробности — [[components/project-gen]].
 
 | | |
 |---|---|
 | Репозиторий | https://github.com/Dec01/partest-gen |
-| Версия | 1.0.0, ещё не на PyPI |
-| Требует | `partest>=1.8.0` |
+| Версия рабочего каскада | **1.2.2**; публикация этой версии на PyPI здесь не утверждается и в текущем прогоне не проверялась |
+| Зависимость рабочего каскада | `partest>=3.0.0,<4` |
 | Что читает отсюда | `partest.methodology.api.{classifier,matrix,subtypes}`, `partest.test_types`, `partest.tools.generate_init` |
 
-**Следствие для планирования релизов.** У `classify_endpoint` и `p1_test_cases` теперь второй
-потребитель, и он в другом репозитории. Менять их сигнатуры как приватные нельзя; порядок —
-сначала релиз `partest`, потом поднятие нижней границы в `partest-gen`.
+**Следствие для планирования релизов.** У `classify_endpoint` и `p1_test_cases` второй потребитель
+в другом репозитории. Менять их сигнатуры как приватные нельзя; порядок — сначала релиз `partest`,
+потом переключение и отдельная публикация `partest-gen`. Указанные версия и диапазон описывают
+рабочий каскад, а не подтверждённый публичный релиз.
 
-**Переезд методологии в `api/` (2026-09-13) — ровно такой случай.** Генератор импортирует глубокие
-пути: три строки в `partest_gen/ir.py` и нижняя граница в его `setup.py` правятся тем же прогоном.
-Публиковать `partest-gen` можно **только после** выхода мажорной версии `partest`: до неё новых
-путей не существует ни в одном установленном колесе. Потребительский проект прибит к текущему
-патчу с PyPI и переключается уже после релиза, не раньше.
-
-**Старые пути методологии оставлены алиасами (2026-09-23, решение владельца).** Проверка на
-потребителе показала цену удаления: переезд становился неделимым (старые пути не работают
-на 2.0.0, новые — на 1.8.x, значит код и версия одним коммитом), ошибка всплывала не на импорте,
-а как `INTERNALERROR` с трейсбеком pluggy на сборе всего дерева — `confpartest.py` грузится изнутри
-плагина, — и у неё была тихая форма: на старой версии `confpartest` не импортировался,
-`active_overrides()` возвращал пусто, и покрытие молча считало подтипы по чужим обязательным
-наборам. Шесть модулей (`classifier`, `inference`, `matrix`, `overrides`, `steps`, `subtypes`)
-резолвятся в те же объекты, предупреждают по разу и снимаются в **следующей** мажорной версии.
-Механика — `partest/methodology/_moved.py`, тесты — `tests/test_methodology_aliases.py`.
-Версия при этом осталась 2.0.0: смягчается уже объявленное ломающее изменение до публикации.
-
-**Незакрытый хвост.** Мост `partest.project_gen` снимается в **следующей** мажорной версии:
-в 2.0.0 он живёт и проверяется — `tests/test_project_gen_bridge.py` прогоняется по-настоящему
-с тех пор, как `partest-gen` объявлен в `extras_require["dev"]`. Алиасы методологии снимаются
-тогда же и тем же приёмом — один приём на весь релиз, а не два разных.
+**Совместимость завершена в 3.0.0.** Шесть модулей (`classifier`, `inference`, `matrix`, `overrides`,
+`steps`, `subtypes`) больше не имеют плоских aliases и доступны только под
+`partest.methodology.api.*` либо через facade. `partest.project_gen` и его подмодули удалены;
+`partest[gen]` лишь устанавливает отдельный дистрибутив. Регрессии
+`tests/test_methodology_aliases.py` и `tests/test_project_gen_bridge.py` проверяют и отсутствие
+старых imports в изолированном интерпретаторе, и сохранение поддерживаемых API.
 
 **Версия поднята до 2.0.0 по запросу на релиз (2026-09-23).** Раздел `Unreleased` в
 `CHANGELOG.md` закрыт этой датой. На PyPI выпуска ещё нет: публикация — отдельное решение

@@ -90,9 +90,10 @@ partest-gen sync-openapi ./my-suite --depth p1     # after the spec changes
 `--depth resources` emits paths and collections, `default` adds payloads, validators and the
 first tests, `p1` adds the full priority-one stub matrix plus a checklist per tag.
 
-Upgrading from a version where the generator lived inside this package? `partest.project_gen`
-still resolves once `partest-gen` is installed, and `pip install 'partest[gen]'` installs
-both. The `partest-gen` command itself now comes from that package, not this one.
+Upgrading from a version where the generator lived inside this package? The old
+`partest.project_gen` bridge is removed in 3.0.0: import from `partest_gen` instead.
+`pip install 'partest[gen]'` remains a convenience for installing both independent packages.
+The `partest-gen` command itself comes from the generator package, not this one.
 
 ## Documentation
 

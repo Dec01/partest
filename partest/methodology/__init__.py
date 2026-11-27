@@ -10,11 +10,10 @@ structural difference that is not an oversight:
   of its screens, so the surface type is **declared by the consumer**.
 
 Names re-exported here are flat and unprefixed for the API half (they predate the split
-and did not move) and ``ui``/``Ui``-prefixed for the UI half. The submodules moved in
-2.0.0: ``partest.methodology.subtypes`` is now ``partest.methodology.api.subtypes``, and
-so on — the table of old and new paths is in the migration guide. The old paths still
-import, resolving to the same module objects and warning once each; they are removed in
-3.0.0. See ``partest/methodology/_moved.py``.
+and did not move) and ``ui``/``Ui``-prefixed for the UI half. The API implementation
+lives under ``partest.methodology.api`` and the UI implementation under
+``partest.methodology.ui``. The pre-2.0.0 flat submodule paths were removed in 3.0.0;
+the migration guide records their supported replacements.
 
 ``active_overrides`` joined this list in 2.0.0. It was public and called by suites from
 the day overrides existed, but only ever through a deep import, so a consumer had no

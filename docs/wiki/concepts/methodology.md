@@ -1,7 +1,7 @@
 ---
 title: Coverage methodology — two areas, three axes each
 status: current
-verified: 2026-11-14
+verified: 2026-11-27
 sources: [partest/methodology/__init__.py, partest/methodology/api/subtypes.py, partest/methodology/api/matrix.py, partest/methodology/api/steps.py, partest/methodology/api/inference.py, partest/methodology/api/classifier.py, partest/test_types.py, partest/methodology/ui/surfaces.py, partest/methodology/ui/checks.py, partest/methodology/ui/matrix.py, partest/methodology/ui/steps.py, partest/reports/analyzer.py, partest/reports/payload.py, partest/coverage.py]
 audience: agent
 ships_in_wheel: true
@@ -21,11 +21,9 @@ There are **two areas**, and they are separate packages with the same shape:
 
 `partest.methodology` re-exports both, so `from partest.methodology import …` keeps working for
 every name it ever exported — and `active_overrides`, which it did not export before the split
-although the function was public all along. The submodules moved, though —
-`partest.methodology.subtypes` is now `partest.methodology.api.subtypes`, and the rest with it.
-The old paths still import until the next major release: each warns once and resolves to the
-same module object, so nothing about the two spellings differs except the warning. Old and new
-side by side: [[howto/migration]].
+although the function was public all along. Deep imports belong under `partest.methodology.api`
+and `partest.methodology.ui`. The six pre-split flat compatibility paths are removed in the
+current major release; their exact replacements are listed in [[howto/migration]].
 
 **One difference between the areas is structural, not a gap.** The API half derives axis A from
 the OpenAPI specification, so it has a classifier and type inference. No project ships a

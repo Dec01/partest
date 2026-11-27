@@ -35,7 +35,7 @@ ships_in_wheel: false
 |---|---|
 | [[components/overview]] | карта пакета, роли модулей, публичный экспорт, pytest-плагин |
 | [[components/allure-completeness]] | fail-closed полнота raw Allure snapshots по явному manifest |
-| [[components/project-gen]] | `partest-gen` выделен в свой репозиторий: мост, экстра, направление зависимости |
+| [[components/project-gen]] | `partest-gen` выделен в свой репозиторий: удалённый мост, экстра, направление зависимости |
 
 ## howto — как сделать
 

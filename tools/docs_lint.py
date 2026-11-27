@@ -36,11 +36,9 @@ from docs_common import (  # type: ignore[import-not-found]
 VERSION_RE = re.compile(r"\b\d+\.\d+\.\d+\b")
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+\.md)[^)]*\)")
 
-# Consumer-project identifiers that are real code and may stay in public docs.
-ALLOWED_AQA_IDENTIFIERS = (
-    "aqa_name", "aqa_code", "aqa_short", "aqa_fill", "aqa_prefixed",
-    "_aqa_monitor", "aqa_*",
-)
+# The remaining legacy monitor attribute is real code, not a consumer-project name.
+# The five aqa_* data-marker aliases were removed in 3.0.0 and need no dedicated exception.
+ALLOWED_AQA_IDENTIFIERS = ("_aqa_monitor",)
 PRIVATE_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ("windows absolute path", re.compile(r"\b[A-Za-z]:\\\\?[\w.]")),
     ("UNC path", re.compile(r"(?<![\w`])\\\\[A-Za-z0-9_.-]+\\")),

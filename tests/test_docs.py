@@ -92,32 +92,41 @@ def test_package_advertises_its_types():
     assert "py.typed" in setup, "py.typed must be listed in package_data"
 
 
-def test_legacy_aliases_warn_before_they_are_removed():
-    """A deprecation that never warns never expires."""
+@pytest.mark.parametrize(
+    "name", ("aqa_name", "aqa_code", "aqa_short", "aqa_fill", "aqa_prefixed")
+)
+def test_removed_data_marker_aliases_do_not_resolve(name):
+    """The 3.0.0 removal covers attributes and ``from module import name`` alike."""
+    import partest.data_marker as markers
+
+    assert not hasattr(markers, name)
+    with pytest.raises(ImportError, match=name):
+        exec(f"from partest.data_marker import {name}", {})
+
+
+def test_deprecated_alias_mechanism_is_gone_and_supported_helpers_work():
     import warnings
 
-    from partest.data_marker import aqa_name, marked_name
+    import partest.data_marker as markers
 
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        value = aqa_name("Item")
-
-    assert value, "the alias must still work while it is deprecated"
-    assert any(issubclass(w.category, DeprecationWarning) for w in caught)
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        marked_name("Item")
-    assert not caught, "the supported name must stay quiet"
+    assert not hasattr(markers, "_deprecated_alias")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        assert markers.TEST_MARKER in markers.marked_name("Item")
+        assert markers.TEST_MARKER in markers.marked_code("it")
+        assert markers.TEST_MARKER in markers.marked_short()
+        assert markers.fill_with_marker(len(markers.TEST_MARKER) + 2).startswith(
+            markers.TEST_MARKER
+        )
+        assert markers.prefix_marker("Item").startswith(markers.TEST_MARKER)
 
 
 # --- What reaches PyPI ----------------------------------------------------
 
 # The consumer project this library grew out of must not be named in anything
-# published. `aqa_*` and `_aqa_monitor` are real public identifiers on a removal
-# path and are allowed until the next major version.
-_ALLOWED_LEGACY = ("aqa_name", "aqa_code", "aqa_short", "aqa_fill", "aqa_prefixed",
-                   "_aqa_monitor", "aqa_*")
+# published. `_aqa_monitor` is still a real legacy attribute; the removed data-marker
+# aliases need no dedicated exception, while historical mentions remain harmless.
+_ALLOWED_LEGACY = ("_aqa_monitor",)
 
 
 def _names_a_consumer(text: str) -> list:

@@ -36,8 +36,8 @@ Red lines — violating any of these is a defect, not a trade-off:
 7. **Do not bump `__version__`** unless the user explicitly asks for a release.
 8. **Do not weaken `tests/test_ui_isolation.py`** — a UI job must never load OpenAPI or confpartest.
 9. Keep `type=` explicit on `make_request`; inference is a fallback, not a replacement.
-10. **Never import `partest_gen` outside `partest/project_gen/`** — that bridge is the only
-    place, and it is optional. A hard dependency would make the two packages circular.
+10. **Never import `partest_gen` from this package.** The scaffold is a separate distribution;
+    the `gen` extra may install it, but a reverse import would make the packages circular.
 
 ## FALLBACK
 

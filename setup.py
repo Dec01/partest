@@ -93,9 +93,8 @@ setup(
             "Pillow>=13.0.0",
         ],
         # The scaffold generator is a separate distribution: it runs once when a project is
-        # created, not on every test run, and for a code generator the names of the files it
-        # writes are the public API. This extra exists so `pip install 'partest[gen]'` still
-        # gets you both, and so `partest.project_gen` keeps resolving.
+        # created, not on every test run. This convenience extra installs that distribution
+        # alongside partest; its supported Python imports live in ``partest_gen``, not here.
         "gen": [
             "partest-gen>=1.0.0",
         ],
@@ -110,12 +109,10 @@ setup(
         # * pytest-xdist — the plugin detects a parallel run through
         #   ``hasattr(config, "workerinput")`` and never imports it, but one case runs a
         #   real ``-n 2`` session;
-        # * partest-gen — ``tests/test_project_gen_bridge.py`` checks that the old
-        #   ``partest.project_gen`` imports still resolve, and to the *same* module
-        #   objects. Without the distribution those cases skip, and the release's central
-        #   promise then goes unchecked in a gate that still reports green. Same floor as
-        #   the ``gen`` extra. Working on both repositories at once, install the sibling
-        #   checkout instead: ``pip install -e ../partest_gen --no-deps``.
+        # * partest-gen — available for cross-package development against the separate
+        #   generator. Its own repository owns its tests; partest never imports it. Working
+        #   on both repositories at once, install the sibling checkout instead:
+        #   ``pip install -e ../partest_gen --no-deps``.
         "dev": [
             "pytest>=9.0.3,<10",
             "pytest-asyncio>=1.3.0",

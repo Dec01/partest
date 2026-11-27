@@ -13,6 +13,19 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-27 · update · обещанные compatibility API удалены в 3.0.0
+
+В коде удалены шесть плоских модулей методологии, мост `partest.project_gen` и пять aliases
+`aqa_*`; поддерживаемые `partest.methodology.api.*`, отдельный `partest_gen` и marked-helpers
+сохранены. Регрессии проверяют отсутствие старых imports в изолированном интерпретаторе и
+работоспособность замен. [[howto/migration]] содержит полные таблицы breaking changes и
+replacements; [[components/project-gen]], [[components/overview]], [[concepts/methodology]],
+[[decisions/no-domain]], [[howto/contribute]], [[index]], [[status]], `docs/PYPI.md` и
+`CHANGELOG.md` синхронизированы. Extra `gen` оставлена установочным удобством, а не мостом.
+Раздел 3.0.0 дополнен наблюдаемыми контрактами Allure: общий `report_id` и lock, detectable
+partial pair, strict JSON на входе/выходе и whitelist трёх counters при redaction. Исторические
+записи прежних релизов не изменены.
+
 ## 2026-11-27 · update · major 3.0.0 и Python 3.14
 
 По решению человека неопубликованный кандидат 2.10.0 заменён на 3.0.0: поддержка Python 3.10–3.13

@@ -26,7 +26,7 @@ pip install 'partest[ui]'
 | [procedures/](procedures/) | procedures: cover an API, release, maintain docs |
 
 ```bash
-python -m pytest tests/ -q          # units + docs lint + the partest-gen bridge
+python -m pytest tests/ -q          # units + docs lint + packaging regressions
 python tools/docs_lint.py           # documentation health
 python tools/docs_build_wheel.py    # regenerate partest/docs from the wiki
 ```

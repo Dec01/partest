@@ -1,7 +1,7 @@
 ---
 title: ADR — в библиотеке нет продуктового домена
 status: current
-verified: 2026-09-07
+verified: 2026-11-27
 sources: [partest/security/risk.py, partest/collections/base.py, partest/data_marker.py]
 audience: maintainer
 ships_in_wheel: false
@@ -42,10 +42,12 @@ ships_in_wheel: false
 удаления в библиотеку не переносится — схема у каждого своя; библиотека только гарантирует,
 что маркер попадёт в тело create (см. `_cleanup_fields` в [[howto/recipes]]).
 
-Устаревшие имена `aqa_name`, `aqa_code`, `aqa_short`, `aqa_fill`, `aqa_prefixed` и
-`MONITOR_ATTR_LEGACY = "_aqa_monitor"` — это дубли к `marked_*`, оставшиеся от прежнего
-именования. Они предупреждают при вызове и снимаются мажорной версией: одна сущность с
-двумя публичными именами — лишняя поверхность, вне зависимости от того, как её зовут.
+Пять дублей `aqa_name`, `aqa_code`, `aqa_short`, `aqa_fill`, `aqa_prefixed` удалены в текущем
+мажорном релизе: поддерживаются `marked_name`, `marked_code`, `marked_short`, `fill_with_marker`,
+`prefix_marker`; переход описан в [[howto/migration]].
+`MONITOR_ATTR_LEGACY = "_aqa_monitor"` остаётся отдельным legacy-атрибутом UI и к этим
+алиасам не относится. Дубли не сохраняются из-за привычного имени: одна сущность с двумя
+публичными именами — лишняя поверхность.
 
 ## Как проверять
 

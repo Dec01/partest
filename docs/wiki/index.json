@@ -222,7 +222,7 @@
           "text": "Which hosts, not only whether"
         }
       ],
-      "chars": 22868
+      "chars": 22571
     },
     {
       "slug": "components/project-gen",
@@ -233,7 +233,6 @@
       "audience": "agent",
       "ships_in_wheel": false,
       "sources": [
-        "partest/project_gen/__init__.py",
         "setup.py"
       ],
       "headings": [
@@ -251,7 +250,7 @@
         },
         {
           "level": 2,
-          "text": "Мост и как он себя ведёт"
+          "text": "Мост удалён в текущем мажорном релизе"
         },
         {
           "level": 2,
@@ -262,7 +261,7 @@
           "text": "Если задача про генератор"
         }
       ],
-      "chars": 3016
+      "chars": 2843
     },
     {
       "slug": "concepts/coverage-honesty",
@@ -317,7 +316,7 @@
       "path": "docs/wiki/concepts/methodology.md",
       "title": "Coverage methodology — two areas, three axes each",
       "status": "current",
-      "verified": "2026-11-14",
+      "verified": "2026-11-27",
       "audience": "agent",
       "ships_in_wheel": true,
       "sources": [
@@ -394,7 +393,7 @@
           "text": "Axis C — depth"
         }
       ],
-      "chars": 16287
+      "chars": 16164
     },
     {
       "slug": "decisions/distribution",
@@ -563,7 +562,7 @@
       "path": "docs/wiki/decisions/no-domain.md",
       "title": "ADR — в библиотеке нет продуктового домена",
       "status": "current",
-      "verified": "2026-09-07",
+      "verified": "2026-11-27",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -593,7 +592,7 @@
           "text": "Как проверять"
         }
       ],
-      "chars": 2304
+      "chars": 2424
     },
     {
       "slug": "howto/contribute",
@@ -639,7 +638,7 @@
           "text": "Where things are decided"
         }
       ],
-      "chars": 4681
+      "chars": 4812
     },
     {
       "slug": "howto/coverage-html",
@@ -884,12 +883,13 @@
       "sources": [
         "partest/test_types.py",
         "partest/__init__.py",
+        "partest/data_marker.py",
+        "setup.py",
         "partest/conf.py",
         "partest/tls.py",
         "partest/http/client.py",
         "partest/pytest_plugin.py",
         "partest/methodology/__init__.py",
-        "partest/methodology/_moved.py",
         "partest/methodology/api/__init__.py",
         "partest/methodology/api/overrides.py",
         "partest/methodology/ui/__init__.py",
@@ -912,7 +912,15 @@
         },
         {
           "level": 2,
-          "text": "3.0.0 — Python 3.14, Allure execution completeness and safer OpenAPI errors"
+          "text": "3.0.0 — Python 3.14, promised compatibility removals and Allure completeness"
+        },
+        {
+          "level": 3,
+          "text": "Breaking changes and replacements"
+        },
+        {
+          "level": 3,
+          "text": "Allure execution completeness and safer OpenAPI errors"
         },
         {
           "level": 2,
@@ -1075,7 +1083,7 @@
           "text": "Checklist after bump"
         }
       ],
-      "chars": 53019
+      "chars": 54826
     },
     {
       "slug": "howto/permissions",
@@ -1700,7 +1708,7 @@
           "text": "Вне wiki"
         }
       ],
-      "chars": 3219
+      "chars": 3229
     },
     {
       "slug": "log",
@@ -1715,6 +1723,10 @@
         {
           "level": 1,
           "text": "Журнал"
+        },
+        {
+          "level": 2,
+          "text": "2026-11-27 · update · обещанные compatibility API удалены в 3.0.0"
         },
         {
           "level": 2,
@@ -1933,7 +1945,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 47205
+      "chars": 48136
     },
     {
       "slug": "proposals",
@@ -1972,7 +1984,7 @@
         },
         {
           "level": 3,
-          "text": "A2. Предупреждения об устаревании · ✅ сделано для `aqa_*`"
+          "text": "A2. Предупреждения об устаревании · ✅ завершено удалением `aqa_*`"
         },
         {
           "level": 3,
@@ -2247,7 +2259,7 @@
           "text": "Чего делать не стоит"
         }
       ],
-      "chars": 62032
+      "chars": 62106
     },
     {
       "slug": "status",
@@ -2280,7 +2292,7 @@
         },
         {
           "level": 3,
-          "text": "3.0.0 — Python 3.14, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27"
+          "text": "3.0.0 — Python 3.14, удаление compatibility API, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27"
         },
         {
           "level": 3,
@@ -2331,7 +2343,7 @@
           "text": "7. Как обновлять эту страницу"
         }
       ],
-      "chars": 28880
+      "chars": 28094
     }
   ],
   "raw": [],
@@ -2405,6 +2417,7 @@
     ],
     "partest/data_marker.py": [
       "decisions/no-domain",
+      "howto/migration",
       "howto/recipes"
     ],
     "partest/docs/__init__.py": [
@@ -2434,9 +2447,6 @@
     "partest/methodology/__init__.py": [
       "components/overview",
       "concepts/methodology",
-      "howto/migration"
-    ],
-    "partest/methodology/_moved.py": [
       "howto/migration"
     ],
     "partest/methodology/api/__init__.py": [
@@ -2499,9 +2509,6 @@
     "partest/polling.py": [
       "components/overview",
       "howto/layers"
-    ],
-    "partest/project_gen/__init__.py": [
-      "components/project-gen"
     ],
     "partest/pytest_plugin.py": [
       "backlog-audit",
@@ -2679,6 +2686,7 @@
       "decisions/distribution",
       "decisions/docs-in-wheel",
       "howto/contribute",
+      "howto/migration",
       "howto/release",
       "proposals"
     ],

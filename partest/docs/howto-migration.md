@@ -13,22 +13,52 @@ pip install -U 'partest[ui]'   # UI suites
 pip install --no-cache-dir "partest==X.Y.Z"
 ```
 
-## 3.0.0 — Python 3.14, Allure execution completeness and safer OpenAPI errors
+## 3.0.0 — Python 3.14, promised compatibility removals and Allure completeness
 
-**The installation contract breaks on Python 3.10–3.13.** Upgrade the interpreter to Python 3.14+
-before installing partest 3.0.0; older interpreters must remain on partest 2.x. The Python API has
-no additional breaking changes in this release. The new `partest.allure_completeness` module is
-opt-in; see [Allure execution completeness](components-allure-completeness.md) for its full contract and CLI.
+**Upgrade the interpreter and the deprecated imports together.** Python 3.10–3.13 must remain on
+partest 2.x. In 3.0.0 the compatibility paths and aliases deprecated in earlier releases are gone;
+the supported APIs and their replacements are listed below.
+
+### Breaking changes and replacements
 
 | What | Before | Now | Do |
 |---|---|---|---|
 | supported interpreter | Python >=3.10 | Python >=3.14; CI, classifiers and package metadata claim only 3.14+ | upgrade Python before partest; recreate the virtual environment |
 | Pillow | `>=13.0.0` on 3.11+, knowingly vulnerable `>=12.3.0` on 3.10 | `>=13.0.0` unconditionally, with or without `ui` | remove constraints holding Pillow below 13 |
+| flat methodology compatibility modules | six old imports warned and resolved to the API modules | the old imports raise `ModuleNotFoundError` | use the exact `partest.methodology.api.*` replacements below, or the existing facade re-exports |
+| generator bridge | `partest.project_gen` redirected to the optional `partest_gen` package | the bridge and its submodules are removed | install `partest-gen` (directly or through `partest[gen]`) and import from `partest_gen`; run the `partest-gen` command |
+| five data-marker aliases | `aqa_*` calls warned and delegated to the marked helpers | the names and their alias mechanism are removed | use the exact marked-helper replacements below |
+
+| Removed methodology import | Supported import |
+|---|---|
+| `partest.methodology.classifier` | `partest.methodology.api.classifier` |
+| `partest.methodology.inference` | `partest.methodology.api.inference` |
+| `partest.methodology.matrix` | `partest.methodology.api.matrix` |
+| `partest.methodology.overrides` | `partest.methodology.api.overrides` |
+| `partest.methodology.steps` | `partest.methodology.api.steps` |
+| `partest.methodology.subtypes` | `partest.methodology.api.subtypes` |
+
+| Removed marker name | Supported name |
+|---|---|
+| `aqa_name` | `marked_name` |
+| `aqa_code` | `marked_code` |
+| `aqa_short` | `marked_short` |
+| `aqa_fill` | `fill_with_marker` |
+| `aqa_prefixed` | `prefix_marker` |
+
+### Allure execution completeness and safer OpenAPI errors
+
+The new `partest.allure_completeness` module is opt-in; see
+[Allure execution completeness](components-allure-completeness.md) for its full contract and CLI.
+
+| What | Before | Now | Do |
+|---|---|---|---|
 | completeness of named raw Allure snapshots | implemented by each consumer | a fail-closed validator compares explicit expected and actual IDs | provide the expected manifest and an exact `fullName → expected ID` map; keep run/chain/source/config provenance in the caller |
 | repeated result inside one snapshot | consumer-specific | counted as an allowed rerun; an ID shared by snapshots is an error | do not merge snapshot ownership or identities implicitly |
-| handled CLI input error after a successful report | no library CLI | replaces the previous raw/redacted pair with `ok: false` under one lock and a shared `report_id` | read the new reports and exit code; reject a pair whose `report_id` values differ |
-| duplicate JSON keys, non-standard constants, excessive nesting or invalid UTF-8 in completeness inputs | no library CLI | rejected as invalid input; malformed JSON is not retained through exception chaining | provide strict RFC JSON and UTF-8; do not rely on last-key-wins or NaN/Infinity decoding |
-| completeness output sharing | consumer-specific | CLI writes protected raw and separately shareable `pseudonymized-v1` reports; aliases do not collapse distinct IDs or snapshot names, and arbitrary snapshot metadata is dropped | provide distinct `--output` and `--redacted-output`; share only the redacted artifact |
+| raw/redacted output pair | no library CLI | both reports have one `report_id` and are written under one lock; the two replacements are not one filesystem transaction, so a partial pair is detectable | reject a pair whose `report_id` values differ instead of mixing runs |
+| handled CLI input error after a successful report | no library CLI | replaces the previous raw/redacted pair with `ok: false` | read the new reports and exit code |
+| duplicate JSON keys, non-standard constants, excessive nesting or invalid UTF-8 | no library CLI | rejected on input; `NaN`/`Infinity` are also refused when serializing output; malformed JSON is not retained through exception chaining | provide strict RFC JSON and UTF-8; do not rely on last-key-wins or non-standard numbers |
+| completeness output sharing | consumer-specific | CLI writes protected raw and separately shareable `pseudonymized-v1` reports with collision-free aliases; only `raw_results`, `unique_results` and `reruns` survive per snapshot, all other metadata is dropped | provide distinct `--output` and `--redacted-output`; share only the redacted artifact |
 | either completeness output equal to an input or the other output | no library CLI | refused without overwriting existing evidence | choose two separate output paths |
 | OpenAPI loader failure with caller headers recognized by `DEFAULT_SENSITIVE_HEADERS` | header values could remain in final errors and library traceback locals | values are removed, original frames suppressed as for explicit Basic Auth and URL userinfo | no migration; do not write tests that expect credentials in errors |
 

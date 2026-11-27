@@ -10,22 +10,41 @@
   unconditional in both the core dependencies and the `ui` extra; the knowingly vulnerable
   Python-3.10 compatibility branch is removed rather than carried into this release.
 
+### Removed
+
+- **The six pre-2.0.0 methodology compatibility modules** —
+  `partest.methodology.{classifier,inference,matrix,overrides,steps,subtypes}` no longer import.
+  Use the corresponding `partest.methodology.api.{classifier,inference,matrix,overrides,steps,subtypes}`
+  paths, or the existing re-exports from `partest.methodology`.
+- **The `partest.project_gen` bridge and all its submodules.** Install the separate `partest-gen`
+  distribution and import from `partest_gen`; the `partest-gen` command belongs to that distribution.
+  The `partest[gen]` extra remains as a convenience for installing both distributions, but no longer
+  makes the old import path resolve.
+- **The five deprecated data-marker aliases.** Use `marked_name` for `aqa_name`, `marked_code` for
+  `aqa_code`, `marked_short` for `aqa_short`, `fill_with_marker` for `aqa_fill`, and `prefix_marker`
+  for `aqa_prefixed`.
+
 ### Added
 
 - **Fail-closed Allure execution completeness** — `partest.allure_completeness` compares an
   explicit expected-test manifest with named raw Allure snapshots. Its public API validates
   missing/extra IDs, expected duplicates and cross-snapshot duplicates while permitting reruns
-  inside one snapshot, reads raw results only through an exact caller-owned `fullName` map, rejects
-  conflicting `historyId` values, and atomically writes protected raw and separately shareable
-  pseudonymized JSON reports. `redact_completeness_report` gives every distinct test ID and snapshot
-  name a collision-free alias without exposing a reverse map. The CLI requires both output paths.
-  Duplicate keys at any JSON
-  object depth, excessive nesting and invalid UTF-8 are rejected without retaining source JSON in an
-  exception chain. The matching CLI is `python -m partest.allure_completeness`. Handled CLI input
-  errors atomically replace a previous report with `ok: false` rather than leaving a stale successful
-  proof. An output path that resolves to the baseline, ID map or a raw result is refused without
-  writing either a success or a failure report over that input. The module does not guess
-  pytest/parameter IDs, inspect test outcomes, or prove snapshot provenance and source/config digests.
+  inside one snapshot, reads raw results only through an exact caller-owned `fullName` map, and
+  rejects conflicting `historyId` values. The CLI is `python -m partest.allure_completeness`; it
+  requires separate protected raw and shareable pseudonymized output paths. Handled input errors
+  replace a previous pair with `ok: false`, and an output resolving to the baseline, ID map, a raw
+  result or the other output is refused without overwriting that input.
+- **A detectable raw/redacted report pair.** Both reports carry the same `report_id` and are staged
+  before two replacements under one in-process and filesystem lock. Two filesystem replacements are
+  not one transaction: a crash or second-replacement failure can leave a partially replaced pair,
+  which readers must reject when its `report_id` values differ. `redact_completeness_report` gives
+  distinct test IDs and snapshot names collision-free aliases without a reverse map and retains only
+  the `raw_results`, `unique_results` and `reruns` counters; all other snapshot metadata is dropped.
+- **Strict JSON at the completeness boundary.** Duplicate keys at any object depth, excessive
+  nesting and invalid UTF-8 are rejected without retaining source JSON in an exception chain.
+  `NaN`, `Infinity` and `-Infinity` are rejected both when reading input and when serializing output.
+  The module does not guess pytest/parameter IDs, inspect test outcomes, or prove snapshot provenance
+  and source/config digests.
 
 ### Fixed
 
