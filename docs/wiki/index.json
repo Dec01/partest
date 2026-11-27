@@ -1080,10 +1080,10 @@
         },
         {
           "level": 2,
-          "text": "Checklist after bump"
+          "text": "Checklist for 3.0.0"
         }
       ],
-      "chars": 54826
+      "chars": 55017
     },
     {
       "slug": "howto/permissions",

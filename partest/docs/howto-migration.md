@@ -566,7 +566,7 @@ from partest.ui import (
 | resource_tracker | `partest.tracking` |
 | base_payload | `partest.payloads.BaseRequestBody` |
 | base_validation | `partest.validation` |
-| test_marker | `partest.data_marker` (`aqa_*` aliases kept) |
+| test_marker | `partest.data_marker` (`marked_name`, `marked_code`, `marked_short`, `fill_with_marker`, `prefix_marker`) |
 | configs headers | `partest.http.Config` / `HeadersBind` |
 | token_manager | `partest.auth.TokenManager` + thin role adapter |
 | risk_profiles dataclass | `partest.security.RiskProfile`; **PROFILES dict stays consumer** |
@@ -661,13 +661,15 @@ Aliases (`aqa_*`, legacy TC names, RiskProfile `has_*`) remain **≥ 1 minor**.
 
 Releases go to **PyPI**; the source and its history live at `github.com/Dec01/partest`.
 
-## Checklist after bump
+## Checklist for 3.0.0
 
+- [ ] **Before upgrading:** find and replace the six removed flat methodology imports with the
+      supported `partest.methodology.api.*` paths in the 3.0.0 table above. They raise
+      `ModuleNotFoundError` instead of emitting `DeprecationWarning`; imports from
+      `partest.methodology` itself need nothing
+- [ ] Replace the removed `aqa_*` data-marker calls with the supported helpers in the 3.0.0 table
 - [ ] `pip install -U partest` (add `[ui]` for UI suites), then **confirm the version moved** —
-      on Python 3.9 pip silently keeps you on the last release that supported it
-- [ ] **After** the version moved, not before: run once with `-W "always::DeprecationWarning"`,
-      then move the deep methodology imports it names (`partest.methodology.subtypes` and
-      friends) under `api/`; imports from `partest.methodology` itself need nothing
+      pip keeps you on the last release that supports your interpreter
 - [ ] If POM used async `BasePage` from 1.3.x: switch to `AsyncBasePage` **or** drop `await`
 - [ ] Replace local page_monitor / health / storage with `partest.ui`
 - [ ] Optional: `zorro_enhanced()` instead of a local coverage HTML
