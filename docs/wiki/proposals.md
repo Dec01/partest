@@ -1,7 +1,7 @@
 ---
 title: Предложения по развитию сверх бэклога
 status: draft
-verified: 2026-11-27
+verified: 2026-11-28
 sources: [partest/coverage.py, partest/http/client.py, partest/tracking.py, partest/pytest_plugin.py, partest/reports/payload.py, partest/security/risk.py, partest/allure_completeness.py, partest/openapi.py, partest/redact.py, setup.py, requirements.txt, tools/docs_index.py]
 audience: maintainer
 ships_in_wheel: false

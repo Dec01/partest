@@ -148,7 +148,7 @@
       "path": "docs/wiki/components/overview.md",
       "title": "Package map — what lives where",
       "status": "current",
-      "verified": "2026-11-27",
+      "verified": "2026-11-28",
       "audience": "agent",
       "ships_in_wheel": true,
       "sources": [
@@ -1964,7 +1964,7 @@
       "path": "docs/wiki/proposals.md",
       "title": "Предложения по развитию сверх бэклога",
       "status": "draft",
-      "verified": "2026-11-27",
+      "verified": "2026-11-28",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [
@@ -2282,7 +2282,7 @@
       "path": "docs/wiki/status.md",
       "title": "Статус, версии и что дальше",
       "status": "current",
-      "verified": "2026-11-27",
+      "verified": "2026-11-28",
       "audience": "maintainer",
       "ships_in_wheel": false,
       "sources": [

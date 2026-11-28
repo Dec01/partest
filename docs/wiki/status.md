@@ -1,7 +1,7 @@
 ---
 title: Статус, версии и что дальше
 status: current
-verified: 2026-11-27
+verified: 2026-11-28
 sources: [partest/__init__.py, CHANGELOG.md]
 audience: maintainer
 ships_in_wheel: false
@@ -15,7 +15,7 @@ allow_version_literals: true
 
 | | |
 |---|---|
-| **Дата актуализации** | 2026-11-27 |
+| **Дата актуализации** | 2026-11-28 |
 | **Версия в коде** | **3.0.0** |
 | **Последний релиз на PyPI** | **2.9.0** (2026-11-14; `python -m pip index versions partest --index-url https://pypi.org/simple` показывает latest 2.9.0). Опубликован вручную человеком из чистого клона тега `v2.9.0` (`7294294`); установка из официального PyPI подтверждена. У 2.x минимальный Python — 3.10, pytest `>=9.0.3,<10` |
 | **Подготовленный релиз** | **3.0.0 — 2026-11-27, не опубликован**: Python >=3.14, fail-closed полнота raw Allure snapshots и безопасные ошибки OpenAPI без значений caller headers. Подробности — `CHANGELOG.md`, раздел 3.0.0, [[howto/migration]] |
