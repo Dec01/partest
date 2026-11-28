@@ -13,6 +13,14 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-28 · update · публикация 3.0.0 на PyPI
+
+После отказа automatic publish с `invalid-publisher` человек вручную загрузил проверенные wheel и
+sdist `partest 3.0.0`. Simple index показывает latest 3.0.0; чистая установка без кеша прошла,
+импорт вернул `3.0.0`, `python -m partest.docs list` показал 15 страниц. [[status]] обновлён:
+3.0.0 указан текущим опубликованным релизом и убран из раздела «Что дальше». Тег `v3.0.0` и
+опубликованные артефакты не изменялись.
+
 ## 2026-11-28 · update · fail-closed ранние ошибки Allure CLI
 
 Malformed/duplicate selectors, ошибки snapshot glob и collision/snapshot-output проверок больше не

@@ -17,9 +17,8 @@ allow_version_literals: true
 |---|---|
 | **Дата актуализации** | 2026-11-28 |
 | **Версия в коде** | **3.0.0** |
-| **Последний релиз на PyPI** | **2.9.0** (2026-11-14; `python -m pip index versions partest --index-url https://pypi.org/simple` показывает latest 2.9.0). Опубликован вручную человеком из чистого клона тега `v2.9.0` (`7294294`); установка из официального PyPI подтверждена. У 2.x минимальный Python — 3.10, pytest `>=9.0.3,<10` |
-| **Подготовленный релиз** | **3.0.0 — 2026-11-27, не опубликован**: Python >=3.14, fail-closed полнота raw Allure snapshots и безопасные ошибки OpenAPI без значений caller headers. Подробности — `CHANGELOG.md`, раздел 3.0.0, [[howto/migration]] |
-| **Опубликованный релиз** | **2.9.0 — 2026-11-14**: source-scoped `swagger_auth`, Basic Auth только по HTTPS, поддержка auth в обоих загрузчиках OpenAPI. Подробности — `CHANGELOG.md`, раздел 2.9.0, [[howto/migration]] |
+| **Последний релиз на PyPI** | **3.0.0** (2026-11-28; `python -m pip index versions partest --index-url https://pypi.org/simple` показывает latest 3.0.0). Опубликован вручную человеком из проверенных wheel и sdist тега `v3.0.0` (`86a8eca`); чистая установка из официального PyPI, импорт версии и 15 встроенных страниц документации подтверждены. Минимальный Python — 3.14, pytest `>=9.0.3,<10` |
+| **Опубликованный релиз** | **3.0.0 — 2026-11-28**: Python >=3.14, удаление объявленных compatibility API, fail-closed полнота raw Allure snapshots и безопасные ошибки OpenAPI без значений caller headers. Подробности — `CHANGELOG.md`, раздел 3.0.0, [[howto/migration]] |
 | **2.8.0** | **задокументированная версия кода** 2026-10-26; **на PyPI не публиковалась** — по проверке 2026-11-14 этой версии в индексе нет. Публичные `redact_url` / `REDACTED`, грамматика `swagger_files` в `partest.conf`, пределы `resolve_swagger`; `CHANGELOG.md`, раздел 2.8.0, [[howto/migration]] |
 | **Дистрибуция** | PyPI — пакет, GitHub — исходники и история; см. [[decisions/distribution]] |
 | **Соседний пакет** | `partest-gen` выделен из `partest.project_gen` 2026-09-07; см. §5 |
@@ -69,30 +68,6 @@ allow_version_literals: true
 «проверить в partest-repo» — **закрыты**: `tests/test_ui_isolation.py`, `tests/test_harness_1_1.py`.
 
 ## 3. Что дальше
-
-### 3.0.0 — Python 3.14, удаление compatibility API, полнота Allure и безопасные ошибки OpenAPI · **подготовлено, не опубликовано** 2026-11-27
-
-Major прекращает поддержку Python 3.10–3.13: metadata, classifiers, CI и аудируемые зависимости
-требуют Python >=3.14; Pillow >=13.0.0 обязателен без условных веток. Выполнены обещанные
-удаления: шесть плоских модулей `partest.methodology.*` заменены поддерживаемыми
-`partest.methodology.api.*`, мост `partest.project_gen` — отдельным `partest_gen`, пять `aqa_*` —
-marked-helpers. Полные replacements — [[howto/migration]]. Extra `gen` остаётся способом установить
-отдельный генератор. Новый opt-in `partest.allure_completeness` сравнивает явный expected manifest
-с именованными raw Allure snapshots, не угадывает идентичность параметров и не доказывает
-chain/run/source/config provenance. Повтор внутри snapshot — rerun, пересечение snapshots и
-missing/extra IDs — неполнота; raw/redacted пишутся под общим lock с общим криптографически случайным
-256-битным `report_id`, который не является digest содержимого и не даёт content oracle; две
-filesystem replacements не атомарны как пара, а несовпадение ID выявляет partial pair. Strict RFC
-JSON отклоняет duplicate keys и NaN/Infinity на входе и выходе; redaction сохраняет только
-`raw_results`, `unique_results`, `reruns`. Ошибки `resolve_swagger` / `resolve_from_confpartest`
-очищены от значений чувствительных caller headers и исходных traceback frames; пустой
-`swagger_auth={}` не уничтожает YAML `ParserError.__cause__`. Поддерживаемые exports, сигнатуры и
-coverage payload сохранены. Контракт — `CHANGELOG.md`, раздел 3.0.0. Публикация требует отдельных
-согласий человека.
-
-Финальный полный прогон на Python 3.14.4 от 2026-11-28: **1626 passed, 2 skipped, 2 warnings**;
-`tools/check_all.py --strict-docs --package` завершил все шесть стадий успешно. Оба пропуска —
-прежние TLS-тесты, которым нужен системный CA bundle; warnings — `TLSVerificationDisabled`.
 
 ### 2.6.0 — сверка вики сайта с колесом 2.5.0 · **выпущено** 2026-10-18
 
