@@ -407,25 +407,137 @@ def test_cli_writes_incomplete_report_and_fails(tmp_path, capsys):
 def test_cli_rejects_duplicate_snapshot_selector(tmp_path, capsys):
     baseline, id_map, snapshot = _cli_files(tmp_path)
     output = tmp_path / "report.json"
-    output.write_text('{"ok": true}\n', encoding="utf-8")
+    redacted_output = output.with_name("redacted.json")
+    output.write_text('{"ok": true, "report_id": "stale-raw"}\n', encoding="utf-8")
+    redacted_output.write_text(
+        '{"ok": true, "report_id": "stale-redacted"}\n', encoding="utf-8"
+    )
+    protected = [baseline, id_map, output, redacted_output]
+    before = {path: path.read_bytes() for path in protected}
 
     exit_code = main([
         "--baseline", str(baseline), "--id-map", str(id_map),
         "--snapshot", f"one={snapshot}", "--snapshot", f"one={snapshot}",
-        "--output", str(output),
-        "--redacted-output", str(output.with_name("redacted.json")),
+        "--output", str(output), "--redacted-output", str(redacted_output),
     ])
 
     assert exit_code == 1
-    failure, redacted_failure = _read_cli_pair(output)
-    assert failure["ok"] is False
-    assert failure["error"] == "duplicate snapshot selector"
-    assert redacted_failure == {
-        "ok": False,
-        "error": "see protected completeness report",
-        "report_id": failure["report_id"],
-    }
+    assert {path: path.read_bytes() for path in protected} == before
     assert "duplicate snapshot selector" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("selector_failure", ["malformed", "duplicate"])
+@pytest.mark.parametrize(
+    "collision",
+    ["baseline", "id-map", "raw-result", "new-result", "redacted-baseline"],
+)
+def test_cli_selector_failures_preserve_all_inputs_and_outputs(
+    tmp_path, capsys, selector_failure, collision
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    existing_result = snapshot / "a-result.json"
+    output = tmp_path / "report.json"
+    redacted_output = tmp_path / "redacted.json"
+    if collision == "redacted-baseline":
+        redacted_output = baseline
+    else:
+        output = {
+            "baseline": baseline,
+            "id-map": id_map,
+            "raw-result": existing_result,
+            "new-result": snapshot / "new-result.json",
+        }[collision]
+    for path in (output, redacted_output):
+        is_input = path in (baseline, id_map, existing_result)
+        if not is_input and path.name != "new-result.json":
+            path.write_text(f"previous {path.name}\n", encoding="utf-8")
+    protected = [baseline, id_map, existing_result, snapshot / "b-result.json"]
+    protected.extend(path for path in (output, redacted_output) if path.exists())
+    before = {path: path.read_bytes() for path in set(protected)}
+    snapshots = (
+        ["malformed"]
+        if selector_failure == "malformed"
+        else [f"one={snapshot}", f"one={snapshot}"]
+    )
+    argv = ["--baseline", str(baseline), "--id-map", str(id_map)]
+    for selector in snapshots:
+        argv.extend(["--snapshot", selector])
+    argv.extend([
+        "--output", str(output), "--redacted-output", str(redacted_output),
+    ])
+
+    exit_code = main(argv)
+
+    assert exit_code == 1
+    assert {path: path.read_bytes() for path in before} == before
+    if collision == "new-result":
+        assert not output.exists()
+    diagnostic = (
+        "--snapshot must be NAME=DIR"
+        if selector_failure == "malformed"
+        else "duplicate snapshot selector"
+    )
+    assert diagnostic in capsys.readouterr().out
+
+
+def test_cli_glob_oserror_does_not_write_failure_pair(
+    tmp_path, capsys, monkeypatch
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    output = tmp_path / "report.json"
+    redacted_output = tmp_path / "redacted.json"
+    output.write_text("previous raw\n", encoding="utf-8")
+    redacted_output.write_text("previous redacted\n", encoding="utf-8")
+    protected = [baseline, id_map, output, redacted_output]
+    before = {path: path.read_bytes() for path in protected}
+    original_glob = Path.glob
+
+    def fail_snapshot_glob(path, pattern):
+        if path == snapshot and pattern == "*-result.json":
+            raise OSError("snapshot glob failed")
+        return original_glob(path, pattern)
+
+    monkeypatch.setattr(Path, "glob", fail_snapshot_glob)
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 1
+    assert {path: path.read_bytes() for path in protected} == before
+    assert "snapshot glob failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "helper", ["_ensure_output_separate", "_ensure_output_not_snapshot_result"]
+)
+def test_cli_collision_check_oserror_does_not_write_failure_pair(
+    tmp_path, capsys, monkeypatch, helper
+):
+    baseline, id_map, snapshot = _cli_files(tmp_path)
+    output = tmp_path / "report.json"
+    redacted_output = tmp_path / "redacted.json"
+    output.write_text("previous raw\n", encoding="utf-8")
+    redacted_output.write_text("previous redacted\n", encoding="utf-8")
+    protected = [baseline, id_map, output, redacted_output]
+    before = {path: path.read_bytes() for path in protected}
+
+    def fail_check(*_args, **_kwargs):
+        raise OSError("collision check failed")
+
+    monkeypatch.setattr(completeness, helper, fail_check)
+
+    exit_code = main([
+        "--baseline", str(baseline), "--id-map", str(id_map),
+        "--snapshot", f"one={snapshot}", "--output", str(output),
+        "--redacted-output", str(redacted_output),
+    ])
+
+    assert exit_code == 1
+    assert {path: path.read_bytes() for path in protected} == before
+    assert "collision check failed" in capsys.readouterr().out
 
 
 def test_cli_rejects_duplicate_id_map_keys(tmp_path):
@@ -508,22 +620,29 @@ def test_cli_invalid_utf8_baseline_replaces_stale_success_with_failure(tmp_path)
     baseline, id_map, snapshot = _cli_files(tmp_path)
     baseline.write_bytes(b"\xff")
     output = tmp_path / "report.json"
-    output.write_text('{"ok": true}\n', encoding="utf-8")
+    redacted_output = output.with_name("redacted.json")
+    output.write_text('{"ok": true, "report_id": "stale-raw"}\n', encoding="utf-8")
+    redacted_output.write_text(
+        '{"ok": true, "report_id": "stale-redacted"}\n', encoding="utf-8"
+    )
 
     exit_code = main([
         "--baseline", str(baseline), "--id-map", str(id_map),
         "--snapshot", f"one={snapshot}", "--output", str(output),
-        "--redacted-output", str(output.with_name("redacted.json")),
+        "--redacted-output", str(redacted_output),
     ])
 
     assert exit_code == 1
     failure, redacted_failure = _read_cli_pair(output)
-    assert failure.pop("report_id")
-    assert failure == {"ok": False, "error": "baseline cannot be read"}
+    report_id = failure["report_id"]
+    assert re.fullmatch(r"[0-9a-f]{64}", report_id)
+    assert failure == {
+        "ok": False, "error": "baseline cannot be read", "report_id": report_id
+    }
     assert redacted_failure == {
         "ok": False,
         "error": "see protected completeness report",
-        "report_id": _read_cli_pair(output)[0]["report_id"],
+        "report_id": report_id,
     }
 
 

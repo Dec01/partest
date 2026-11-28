@@ -32,7 +32,8 @@
   inside one snapshot, reads raw results only through an exact caller-owned `fullName` map, and
   rejects conflicting `historyId` values. The CLI is `python -m partest.allure_completeness`; it
   requires separate protected raw and shareable pseudonymized output paths. Handled input errors
-  replace a previous pair with `ok: false`, and an output resolving to the baseline, ID map, a raw
+  found after output safety validation replace a previous pair with `ok: false`; earlier selector,
+  glob and output-safety failures write nothing. An output resolving to the baseline, ID map, a raw
   result or the other output is refused without overwriting that input.
 - **A detectable raw/redacted report pair.** Both reports carry the same `report_id`, generated once
   per pair write as a cryptographically random 256-bit value independent of report contents. It is
@@ -50,6 +51,11 @@
 
 ### Fixed
 
+- **Allure completeness early CLI failures cannot write unchecked outputs.** Malformed or duplicate
+  snapshot selectors, input-glob errors and collision/snapshot-output check failures print a
+  diagnostic and return `1` without writing either report or creating an absent output. Once every
+  selector, input glob and output-safety check has succeeded, later baseline, ID-map and Allure
+  errors still replace a stale pair with `ok: false` and one fresh shared `report_id`.
 - **Allure completeness outputs cannot become snapshot inputs.** Before reading any input, the CLI
   rejects either output whose direct parent is a snapshot directory and whose name matches
   `*-result.json`, even when that output does not exist yet. No failure report is written to such a

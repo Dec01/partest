@@ -117,7 +117,7 @@
       "path": "docs/wiki/components/allure-completeness.md",
       "title": "Allure execution completeness",
       "status": "current",
-      "verified": "2026-11-27",
+      "verified": "2026-11-28",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -141,7 +141,7 @@
           "text": "What the proof does not say"
         }
       ],
-      "chars": 6365
+      "chars": 6800
     },
     {
       "slug": "components/overview",
@@ -877,7 +877,7 @@
       "path": "docs/wiki/howto/migration.md",
       "title": "Migration between partest versions",
       "status": "current",
-      "verified": "2026-11-27",
+      "verified": "2026-11-28",
       "audience": "user",
       "ships_in_wheel": true,
       "sources": [
@@ -1083,7 +1083,7 @@
           "text": "Checklist for 3.0.0"
         }
       ],
-      "chars": 55625
+      "chars": 55998
     },
     {
       "slug": "howto/permissions",
@@ -1726,6 +1726,10 @@
         },
         {
           "level": 2,
+          "text": "2026-11-28 · update · fail-closed ранние ошибки Allure CLI"
+        },
+        {
+          "level": 2,
           "text": "2026-11-27 · update · защита Allure inputs и двухрелизное окно generator"
         },
         {
@@ -1953,7 +1957,7 @@
           "text": "2026-09-04 · ingest · снапшот бэклога консьюмера"
         }
       ],
-      "chars": 49012
+      "chars": 49555
     },
     {
       "slug": "proposals",

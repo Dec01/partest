@@ -142,9 +142,10 @@ For a suite executed in shards, separately prove execution completeness with
 Allure `fullName` map and every raw snapshot. Missing/extra IDs and cross-shard duplicates fail the
 proof; reruns inside one shard do not. Duplicate JSON keys and excessive nesting are invalid input.
 Provide both `--output` for protected raw evidence and `--redacted-output` for the separately
-shareable pseudonymized report; the two paths and all inputs must be distinct. Share only the
-redacted artifact outside the protected boundary. Bind snapshots to the same source/config manifest
-before trusting them. This check concerns executed test IDs, not
+shareable pseudonymized report; the two paths and all inputs must be distinct. Early selector, glob
+or output-safety failures write neither report; only later handled input errors replace a stale pair
+with `ok: false`. Share only the redacted artifact outside the protected boundary. Bind snapshots to
+the same source/config manifest before trusting them. This check concerns executed test IDs, not
 OpenAPI coverage or test outcomes; see `docs/wiki/components/allure-completeness.md`.
 
 **Do not run the coverage pass under `pytest -n`** — `call_storage` is per process, and the

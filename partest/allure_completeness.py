@@ -410,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--redacted-output", type=Path, required=True)
     options = parser.parse_args(argv)
+    outputs_validated = False
     try:
         selectors: list[tuple[str, Path]] = []
         names = set()
@@ -432,6 +433,7 @@ def main(argv: list[str] | None = None) -> int:
             _ensure_output_not_snapshot_result(
                 output, (directory for _, directory in selectors)
             )
+        outputs_validated = True
         baseline = _read_baseline(options.baseline)
         id_map = _read_json_map(options.id_map)
         snapshots = {
@@ -448,13 +450,14 @@ def main(argv: list[str] | None = None) -> int:
     except (
         OSError, UnicodeError, RecursionError, MemoryError, AllureCompletenessError
     ) as exc:
-        failure = {"ok": False, "error": str(exc)}
-        try:
-            _write_completeness_pair(
-                failure, options.output, options.redacted_output
-            )
-        except (OSError, AllureCompletenessError) as write_error:
-            print(f"ALLURE COMPLETENESS: cannot write failure reports — {write_error}")
+        if outputs_validated:
+            failure = {"ok": False, "error": str(exc)}
+            try:
+                _write_completeness_pair(
+                    failure, options.output, options.redacted_output
+                )
+            except (OSError, AllureCompletenessError) as write_error:
+                print(f"ALLURE COMPLETENESS: cannot write failure reports — {write_error}")
         print(f"ALLURE COMPLETENESS: FAIL — {exc}")
         return 1
     print(f"expected: {report['expected_count']}")

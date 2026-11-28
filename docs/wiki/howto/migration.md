@@ -1,7 +1,7 @@
 ---
 title: Migration between partest versions
 status: current
-verified: 2026-11-27
+verified: 2026-11-28
 sources: [partest/test_types.py, partest/__init__.py, partest/data_marker.py, setup.py, partest/conf.py, partest/tls.py, partest/http/client.py, partest/pytest_plugin.py, partest/methodology/__init__.py, partest/methodology/api/__init__.py, partest/methodology/api/overrides.py, partest/methodology/ui/__init__.py, partest/coverage.py, partest/reports/analyzer.py, partest/reports/payload.py, partest/reports/compare.py, partest/redact.py, partest/allure_completeness.py, partest/openapi.py]
 audience: user
 ships_in_wheel: true
@@ -63,7 +63,8 @@ The new `partest.allure_completeness` module is opt-in; see
 | completeness of named raw Allure snapshots | implemented by each consumer | a fail-closed validator compares explicit expected and actual IDs | provide the expected manifest and an exact `fullName → expected ID` map; keep run/chain/source/config provenance in the caller |
 | repeated result inside one snapshot | consumer-specific | counted as an allowed rerun; an ID shared by snapshots is an error | do not merge snapshot ownership or identities implicitly |
 | raw/redacted output pair | no library CLI | both reports have one freshly generated cryptographically random 256-bit `report_id`, independent of their contents rather than a digest, so it gives no content oracle; they are written under one lock, but the two replacements are not one filesystem transaction, so a partial pair is detectable | reject a pair whose `report_id` values differ instead of mixing runs |
-| handled CLI input error after a successful report | no library CLI | replaces the previous raw/redacted pair with `ok: false` | read the new reports and exit code |
+| handled baseline, ID-map or Allure CLI input error after output safety validation | no library CLI | replaces the previous raw/redacted pair with `ok: false` | read the new reports and exit code |
+| malformed or duplicate `--snapshot`, snapshot glob failure or output-safety check failure | no library CLI | prints a diagnostic and returns `1` before writing either output; existing bytes stay unchanged and absent outputs stay absent | fix the selector, filesystem error or paths; do not expect a failure pair for these early failures |
 | duplicate JSON keys, non-standard constants, excessive nesting or invalid UTF-8 | no library CLI | rejected on input; `NaN`/`Infinity` are also refused when serializing output; malformed JSON is not retained through exception chaining | provide strict RFC JSON and UTF-8; do not rely on last-key-wins or non-standard numbers |
 | completeness output sharing | consumer-specific | CLI writes protected raw and separately shareable `pseudonymized-v1` reports with collision-free aliases; only `raw_results`, `unique_results` and `reruns` survive per snapshot, all other metadata is dropped | provide distinct `--output` and `--redacted-output`; share only the redacted artifact |
 | either completeness output equal to an input or the other output | no library CLI | refused without overwriting existing evidence; resolved paths are compared with universal `normcase` + `casefold`, so case-only variants collide even on case-sensitive filesystems | choose two genuinely distinct output paths |

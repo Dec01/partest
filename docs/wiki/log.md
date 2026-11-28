@@ -13,6 +13,14 @@ allow_version_literals: true
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
 
+## 2026-11-28 · update · fail-closed ранние ошибки Allure CLI
+
+Malformed/duplicate selectors, ошибки snapshot glob и collision/snapshot-output проверок больше не
+разрешают запись failure pair: CLI печатает диагностику, возвращает `1` и сохраняет входы и выходы.
+Поздние baseline/id-map/Allure errors после полной output safety validation по-прежнему заменяют
+stale pair на `ok: false`. [[components/allure-completeness]], [[howto/migration]],
+`procedures/cover-api.md` и `CHANGELOG.md` 3.0.0 синхронизированы; J4 и dependencies не затронуты.
+
 ## 2026-11-27 · update · защита Allure inputs и двухрелизное окно generator
 
 CLI полноты Allure отклоняет output `*-result.json` непосредственно в snapshot до чтения входов,

@@ -1,7 +1,7 @@
 ---
 title: Allure execution completeness
 status: current
-verified: 2026-11-27
+verified: 2026-11-28
 sources: [partest/allure_completeness.py]
 audience: user
 ships_in_wheel: true
@@ -81,9 +81,14 @@ offline dictionary oracle for test IDs or snapshot names. Two replacements are n
 transaction: if a crash leaves only one file replaced, readers must reject the pair because its
 `report_id` values differ instead of mixing two runs.
 
-The CLI writes both incomplete reports before returning `1`. A handled input error replaces both
-previous reports with `ok: false`: raw retains the diagnostic, redacted points to the protected
-report without repeating its text. Argparse usage errors return `2`; success returns `0`.
+The CLI writes both incomplete reports before returning `1`. A handled baseline, ID-map or Allure
+input error replaces both previous reports with `ok: false` only after every selector has been
+parsed, every snapshot input glob has succeeded and both outputs have passed all collision and
+snapshot-result checks. Raw retains the diagnostic; redacted points to the protected report without
+repeating its text. A malformed or duplicate selector, an input-glob `OSError` or any output-safety
+check failure prints its diagnostic and returns `1` without writing either report: existing inputs
+and outputs keep their original bytes, and an absent output is not created. Argparse usage errors
+return `2`; success returns `0`.
 
 Before reading the baseline, ID map or snapshot JSON, the CLI rejects either output whose direct
 parent is a snapshot directory and whose name matches `*-result.json` (case-insensitively), whether
