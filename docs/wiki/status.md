@@ -90,6 +90,10 @@ JSON отклоняет duplicate keys и NaN/Infinity на входе и вых
 coverage payload сохранены. Контракт — `CHANGELOG.md`, раздел 3.0.0. Публикация требует отдельных
 согласий человека.
 
+Финальный полный прогон на Python 3.14.4 от 2026-11-28: **1626 passed, 2 skipped, 2 warnings**;
+`tools/check_all.py --strict-docs --package` завершил все шесть стадий успешно. Оба пропуска —
+прежние TLS-тесты, которым нужен системный CA bundle; warnings — `TLSVerificationDisabled`.
+
 ### 2.6.0 — сверка вики сайта с колесом 2.5.0 · **выпущено** 2026-10-18
 
 В коде: покрытие больше не пустеет молча, когда `confpartest` не виден на импорте —
